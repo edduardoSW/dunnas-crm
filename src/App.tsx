@@ -1,0 +1,653 @@
+import {QuoteCalculator} from './components/QuoteCalculator';
+import {Financial,BusinessHub} from './pages/BusinessModules';
+import { useEffect, useState } from 'react';
+import {
+  LayoutDashboard,
+  Columns3,
+  Users,
+  FolderKanban,
+  FileText,
+  CalendarDays,
+  ListChecks,
+  Sparkles,
+  Megaphone,
+  MessageCircle,
+  ChartNoAxesCombined,
+  Settings,
+  ShieldCheck,
+  Search,
+  Bell,
+  ChevronLeft,
+  ChevronRight,
+  LogOut,
+  Plus,
+  Menu,
+  X,
+  Loader2,
+  RefreshCw,
+  CircleHelp,
+} from 'lucide-react';
+import { toast } from 'sonner';
+import { useCRM } from './hooks/useCRM';
+import { supabase, demoAllowed } from './services/supabase';
+import { entities } from './lib/entities';
+import { initials, today } from './lib/utils';
+import { Button } from './components/ui/button';
+import { Dialog } from './components/ui/dialog';
+import { EntityForm } from './components/EntityForm';
+import { EntityTable, Empty } from './components/EntityTable';
+import { RecordDetail } from './components/RecordDetail';
+import { Dashboard } from './pages/Dashboard';
+import { Pipeline } from './pages/Pipeline';
+import { Calendar } from './pages/Calendar';
+import {
+  Projects,
+  PageHeading,
+  FollowUps,
+  Assistant,
+  Campaigns,
+  Settings as SettingsPage,
+} from './pages/Operations';
+import { ConversationCenter } from './components/ConversationCenter';
+const groups = [
+  {
+    title: 'OPERAÇÃO COMERCIAL',
+    items: [
+      { id: 'overview', label: 'Visão geral', icon: LayoutDashboard },
+      { id: 'deals', label: 'Funil de vendas', icon: Columns3 },
+      { id: 'customers', label: 'Clientes', icon: Users },
+      { id: 'inbox', label: 'Central de atendimento', icon: MessageCircle },
+      { id: 'operations', label: 'Montagem e assistência', icon: ListChecks },
+      { id: 'catalog', label: 'Catálogo e materiais', icon: FolderKanban },
+      { id: 'projects', label: 'Projetos e ambientes', icon: FolderKanban },
+      { id: 'quotes', label: 'Orçamentos', icon: FileText },
+    ],
+  },
+  {
+    title: 'PRODUTIVIDADE',
+    items: [
+      { id: 'appointments', label: 'Agendamentos', icon: CalendarDays },
+      { id: 'follow_ups', label: 'Follow-ups', icon: ListChecks },
+      { id: 'assistant', label: 'Assistente de IA', icon: Sparkles },
+    ],
+  },
+  {
+    title: 'INTELIGÊNCIA COMERCIAL',
+    items: [
+      { id: 'campaigns', label: 'Campanhas e origens', icon: Megaphone },
+      { id: 'financial', label: 'Financeiro', icon: ChartNoAxesCombined },
+      { id: 'partners', label: 'Arquitetos parceiros', icon: Users },
+      { id: 'reports', label: 'Relatórios', icon: ChartNoAxesCombined },
+    ],
+  },
+  {
+    title: 'ADMINISTRAÇÃO',
+    items: [
+      { id: 'business', label: 'Regras e dados comerciais', icon: Settings },
+      { id: 'settings', label: 'Configurações', icon: Settings },
+      { id: 'profiles', label: 'Usuários e permissões', icon: ShieldCheck },
+    ],
+  },
+];
+const adminPages = ['campaigns', 'reports', 'settings', 'profiles','financial','partners','business'];
+export default function App() {
+  const { db, profile, demo, loading, error, refresh, signOut, save } = useCRM();
+  const [page, setPage] = useState('overview'),
+    [collapsed, setCollapsed] = useState(false),
+    [mobile, setMobile] = useState(false),
+    [search, setSearch] = useState(''),
+    [searchOpen, setSearchOpen] = useState(false),
+    [notifications, setNotifications] = useState(false),
+    [selected, setSelected] = useState<{ table: string; id: string } | null>(null),
+    [newCustomer, setNewCustomer] = useState(false), [calculator,setCalculator]=useState(false),
+    [help, setHelp] = useState(false),
+    [recovery, setRecovery] = useState(false),
+    [password, setPassword] = useState('');
+  useEffect(() => {
+    if (!supabase) return;
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((e) => {
+      if (e === 'PASSWORD_RECOVERY') setRecovery(true);
+    });
+    return () => subscription.unsubscribe();
+  }, []);
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
+        e.preventDefault();
+        setSearchOpen(true);
+      }
+    };
+    window.addEventListener('keydown', handler);
+    return () => window.removeEventListener('keydown', handler);
+  }, []);
+  function navigate(p: string) {
+    setPage(p);
+    setMobile(false);
+    setSelected(null);
+    window.scrollTo(0, 0);
+  }
+  function open(table: string, id: string) {
+    setSelected({ table, id });
+    setSearchOpen(false);
+    setNotifications(false);
+  }
+  const pending = db.follow_ups.filter((f) => f.status !== 'Concluído' && f.due_date <= today()),
+    unread = db.notifications.filter((n) => !n.read),
+    title = groups.flatMap((g) => g.items).find((i) => i.id === page)?.label || 'Visão geral',
+    logo = db.settings.find((s) => s.name === 'brand_logo_url')?.value;
+  if (!profile)
+    return (
+      <>
+        <Login />
+        {error && (
+          <div className="auth-error" role="alert">
+            {error}
+            <Button variant="outline" onClick={refresh}>
+              Tentar novamente
+            </Button>
+          </div>
+        )}
+      </>
+    );
+  const actualPage = profile.role !== 'admin' && adminPages.includes(page) ? 'customers' : page;
+  return (
+    <div className={`app-shell ${collapsed ? 'sidebar-collapsed' : ''}`}>
+      <aside className={`sidebar ${mobile ? 'mobile-open' : ''}`}>
+        <div className="brand">
+          {logo && /^https:\/\//.test(logo) ? (
+            <img src={logo} alt="Dunnas Planejados" />
+          ) : (
+            <div>
+              <span className="brand-name">
+                DUNNAS<span className="brand-dot">.</span>
+              </span>
+              <span className="brand-sub">PLANEJADOS</span>
+            </div>
+          )}
+          <button
+            className="sidebar-collapse"
+            aria-label={collapsed ? 'Expandir menu' : 'Recolher menu'}
+            onClick={() => setCollapsed(!collapsed)}
+          >
+            {collapsed ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
+          </button>
+        </div>
+        <div className="workspace-label">
+          <span className="workspace-symbol">D</span>
+          <div>
+            <strong>Gestão comercial</strong>
+            <span>Dunnas Planejados</span>
+          </div>
+        </div>
+        <nav>
+          {groups
+            .filter(
+              (g) =>
+                profile.role === 'admin' ||
+                !['INTELIGÊNCIA COMERCIAL', 'ADMINISTRAÇÃO'].includes(g.title),
+            )
+            .map((g) => (
+              <div className="nav-group" key={g.title}>
+                <span className="nav-group-title">{g.title}</span>
+                {g.items.map((item) => (
+                  <button
+                    title={collapsed ? item.label : undefined}
+                    key={item.id}
+                    className={`nav-item ${page === item.id ? 'active' : ''}`}
+                    onClick={() => navigate(item.id)}
+                  >
+                    <item.icon size={19} />
+                    <span>{item.label}</span>
+                    {item.id === 'follow_ups' && pending.length > 0 && (
+                      <small>{pending.length}</small>
+                    )}
+                  </button>
+                ))}
+              </div>
+            ))}
+        </nav>
+        <div className="sidebar-bottom">
+          <button className="help-link" onClick={() => setHelp(true)}>
+            <CircleHelp size={18} />
+            <span>Guia da operação</span>
+          </button>
+          <button
+            className="profile"
+            onClick={() => {
+              if (profile.role === 'admin') open('profiles', profile.id);
+              else setHelp(true);
+            }}
+          >
+            <span className="avatar">{initials(profile.name)}</span>
+            <div>
+              <strong>{profile.name}</strong>
+              <span>{profile.role === 'admin' ? 'Administradora' : 'Atendimento'}</span>
+            </div>
+          </button>
+          <button
+            className="signout"
+            aria-label="Sair da conta"
+            title="Sair"
+            onClick={() => void signOut()}
+          >
+            <LogOut size={16} />
+          </button>
+        </div>
+      </aside>
+      {mobile && (
+        <button
+          className="mobile-overlay"
+          aria-label="Fechar menu"
+          onClick={() => setMobile(false)}
+        />
+      )}
+      <div className="main-shell">
+        <header className="topbar">
+          <div className="breadcrumb">
+            <button
+              className="mobile-menu btn btn-ghost btn-icon"
+              aria-label="Abrir menu"
+              onClick={() => setMobile(true)}
+            >
+              <Menu size={21} />
+            </button>
+            <span>Workspace</span>
+            <ChevronRight size={13} />
+            <strong>{title}</strong>
+          </div>
+          <div className="topbar-actions">
+            <button className="global-search" onClick={() => setSearchOpen(true)}>
+              <Search size={17} />
+              <span>Buscar no CRM...</span>
+              <kbd>Ctrl K</kbd>
+            </button>
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="Atualizar informações"
+              disabled={loading}
+              onClick={refresh}
+            >
+              <RefreshCw size={17} className={loading ? 'spin' : ''} />
+            </Button>
+            <button
+              className="notification-button"
+              aria-label={`Notificações, ${pending.length + unread.length} pendentes`}
+              onClick={() => setNotifications(true)}
+            >
+              <Bell size={19} />
+              {pending.length + unread.length > 0 && <i />}
+            </button>
+            <span className="topbar-divider" />
+            <span className="avatar small">{initials(profile.name)}</span>
+          </div>
+        </header>
+        {demo && (
+          <div className="demo-banner">
+            <span>AMBIENTE DE DEMONSTRAÇÃO</span>
+            <p>Dados fictícios · alterações salvas apenas neste navegador</p>
+          </div>
+        )}
+        <main>
+          {error && (
+            <div className="error-banner" role="alert">
+              {error}
+              <Button variant="outline" size="sm" onClick={refresh}>
+                Tentar novamente
+              </Button>
+            </div>
+          )}
+          {loading ? (
+            <div className="loading-page">
+              <div className="skeleton heading" />
+              <div className="stats-grid">
+                {[1, 2, 3, 4].map((i) => (
+                  <div className="skeleton metric" key={i} />
+                ))}
+              </div>
+              <div className="skeleton tall" />
+            </div>
+          ) : actualPage === 'overview' ? (
+            profile.role === 'admin' ? (
+              <Dashboard onOpen={open} navigate={navigate} />
+            ) : (
+              <FollowUps onOpen={open} />
+            )
+          ) : actualPage === 'inbox' ? (<ConversationCenter onOpen={open} />) : actualPage === 'financial' ? (<Financial onOpen={open}/>) : ['operations','catalog','partners','business'].includes(actualPage) ? (<BusinessHub key={actualPage} module={actualPage} onOpen={open}/>) : actualPage === 'reports' ? (
+            <Dashboard report onOpen={open} navigate={navigate} />
+          ) : actualPage === 'deals' ? (
+            <Pipeline onOpen={open} />
+          ) : actualPage === 'projects' ? (
+            <Projects onOpen={open} />
+          ) : actualPage === 'appointments' ? (
+            <Calendar onOpen={open} />
+          ) : actualPage === 'follow_ups' ? (
+            <FollowUps onOpen={open} />
+          ) : actualPage === 'assistant' ? (
+            <Assistant onOpen={open} />
+          ) : actualPage === 'campaigns' ? (
+            <Campaigns onOpen={open} />
+          ) : actualPage === 'settings' ? (
+            <SettingsPage onOpen={open} />
+          ) : (
+            <>
+              <PageHeading table={actualPage} />
+              {actualPage === 'profiles' && (
+                <div className="notice">
+                  Crie o usuário no painel Supabase Auth. Ele aparecerá aqui com acesso inativo; um
+                  administrador deve ativá-lo e definir o perfil.
+                </div>
+              )}
+              {actualPage==='quotes'&&<Button onClick={()=>setCalculator(true)}>Calcular nova proposta</Button>}<EntityTable key={actualPage} table={actualPage} onOpen={open} />
+            </>
+          )}
+          <footer className="app-footer">
+            <span>
+              DUNNAS <span>·</span> Feito para transformar possibilidades em ambientes.
+            </span>
+            <span>Gestão comercial</span>
+          </footer>
+        </main>
+      </div>
+      {calculator&&<QuoteCalculator onClose={()=>setCalculator(false)} onOpen={open}/>}
+      {selected && (
+        <RecordDetail
+          key={`${selected.table}:${selected.id}`}
+          {...selected}
+          onClose={() => setSelected(null)}
+          onOpen={open}
+        />
+      )}
+      {newCustomer && <EntityForm table="customers" onClose={() => setNewCustomer(false)} />}
+      {searchOpen && (
+        <Dialog
+          open
+          onOpenChange={setSearchOpen}
+          title="Busca global"
+          description="Encontre clientes, projetos, propostas e atividades."
+        >
+          <div className="search-inline dialog-search">
+            <Search size={19} />
+            <input
+              autoFocus
+              aria-label="Buscar no CRM"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Nome, telefone, projeto ou orçamento..."
+            />
+          </div>
+          <div className="global-results">
+            {search.length < 2 ? (
+              <Empty
+                title="O que você está procurando?"
+                text="Digite pelo menos dois caracteres para pesquisar."
+              />
+            ) : (
+              ['customers', 'projects', 'deals', 'quotes', 'appointments', 'follow_ups'].flatMap(
+                (t) =>
+                  db[t]
+                    .filter((r) =>
+                      Object.values(r).some((v) =>
+                        String(v).toLowerCase().includes(search.toLowerCase()),
+                      ),
+                    )
+                    .slice(0, 5)
+                    .map((r) => (
+                      <button key={r.id} onClick={() => open(t, r.id)}>
+                        <span>
+                          <strong>{r.name}</strong>
+                          <small>{entities[t].title}</small>
+                        </span>
+                        <ChevronRight size={16} />
+                      </button>
+                    )),
+              )
+            )}
+          </div>
+          <Button
+            variant="outline"
+            onClick={() => {
+              setSearchOpen(false);
+              setNewCustomer(true);
+            }}
+          >
+            <Plus size={16} />
+            Cadastrar novo cliente
+          </Button>
+        </Dialog>
+      )}
+      {notifications && (
+        <Dialog
+          open
+          onOpenChange={setNotifications}
+          title="Central de notificações"
+          description="Lembretes internos e acompanhamentos que merecem atenção."
+        >
+          <div className="global-results">
+            {pending.map((f) => (
+              <button key={f.id} onClick={() => open('follow_ups', f.id)}>
+                <span>
+                  <strong>{f.name}</strong>
+                  <small>
+                    {f.due_date < today() ? 'Acompanhamento em atraso' : 'Acompanhamento de hoje'}
+                  </small>
+                </span>
+                <ChevronRight size={17} />
+              </button>
+            ))}
+            {unread.map((n) => (
+              <button
+                key={n.id}
+                onClick={() =>
+                  save('notifications', { ...n, read: true }).catch((e) => toast.error(e.message))
+                }
+              >
+                <span>
+                  <strong>{n.name}</strong>
+                  <small>Marcar como lida</small>
+                </span>
+              </button>
+            ))}
+            {!pending.length && !unread.length && (
+              <Empty title="Tudo em dia" text="Você não tem notificações pendentes." />
+            )}
+          </div>
+        </Dialog>
+      )}
+      {help && (
+        <Dialog
+          open
+          onOpenChange={setHelp}
+          title="Do primeiro contato ao próximo ambiente"
+          description="Um fluxo simples para organizar a operação da Dunnas."
+        >
+          <ol className="guide-list">
+            <li>
+              <strong>Conheça o cliente.</strong> Cadastre o contato, a origem e os ambientes de
+              interesse.
+            </li>
+            <li>
+              <strong>Organize o projeto.</strong> Vincule o imóvel, registre ambientes e medidas e
+              adicione as plantas.
+            </li>
+            <li>
+              <strong>Acompanhe a proposta.</strong> Registre o orçamento do sistema externo e envie
+              suas versões em PDF.
+            </li>
+            <li>
+              <strong>Cuide do próximo passo.</strong> Mova a negociação no funil e mantenha a
+              agenda e os follow-ups atualizados.
+            </li>
+            <li>
+              <strong>Continue o relacionamento.</strong> Registre entrega, instalação e satisfação
+              na aba Pós-venda do cliente.
+            </li>
+          </ol>
+        </Dialog>
+      )}
+      {recovery && (
+        <Dialog
+          open
+          onOpenChange={() => {}}
+          title="Defina sua nova senha"
+          description="Use uma senha única com pelo menos 12 caracteres."
+        >
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              const { error } = await supabase!.auth.updateUser({ password });
+              if (error) toast.error(error.message);
+              else {
+                toast.success('Senha atualizada.');
+                setRecovery(false);
+              }
+            }}
+          >
+            <label className="field">
+              <span>Nova senha</span>
+              <input
+                type="password"
+                minLength={12}
+                required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
+            </label>
+            <div className="dialog-footer">
+              <Button type="submit">Atualizar senha</Button>
+            </div>
+          </form>
+        </Dialog>
+      )}
+    </div>
+  );
+}
+function Login() {
+  const { startDemo, loading } = useCRM();
+  const [email, setEmail] = useState(''),
+    [password, setPassword] = useState(''),
+    [busy, setBusy] = useState(false),
+    [error, setError] = useState('');
+  async function login(e: React.FormEvent) {
+    e.preventDefault();
+    if (!supabase) return;
+    setBusy(true);
+    setError('');
+    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    if (error) setError('Não foi possível entrar. Confira o e-mail e a senha.');
+    setBusy(false);
+  }
+  return (
+    <div className="login-screen">
+      <div className="login-story">
+        <div className="brand">
+          <div>
+            <span className="brand-name">
+              DUNNAS<span className="brand-dot">.</span>
+            </span>
+            <span className="brand-sub">PLANEJADOS</span>
+          </div>
+        </div>
+        <div className="login-story-content">
+          <span className="eyebrow">GESTÃO COMERCIAL</span>
+          <h1>
+            Cada ambiente começa
+            <br />
+            com uma boa conversa.
+          </h1>
+          <p>
+            Relacionamentos, ideias e projetos.
+            <br />
+            Tudo conectado, em um só lugar.
+          </p>
+          <div className="architectural-lines">
+            <span />
+            <span />
+            <span />
+            <span />
+          </div>
+        </div>
+        <span className="login-caption">Organização para criar. Inteligência para crescer.</span>
+      </div>
+      <div className="login-form">
+        <div className="eyebrow">BEM-VINDA À SUA CENTRAL</div>
+        <h2>
+          Vamos transformar
+          <br />
+          possibilidades?
+        </h2>
+        <p>Acesse a operação comercial da Dunnas Planejados.</p>
+        {supabase ? (
+          <form onSubmit={login}>
+            <label className="field">
+              <span>E-mail</span>
+              <input
+                type="email"
+                autoComplete="username"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+              />
+            </label>
+            <label className="field">
+              <span>Senha</span>
+              <input
+                type="password"
+                autoComplete="current-password"
+                required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
+            </label>
+            {error && (
+              <p className="error" role="alert">
+                {error}
+              </p>
+            )}
+            <Button type="submit" disabled={busy || loading}>
+              {(busy || loading) && <Loader2 size={17} className="spin" />}Entrar na minha conta
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              disabled={!email || busy}
+              onClick={async () => {
+                setBusy(true);
+                const { error } = await supabase!.auth.resetPasswordForEmail(email, {
+                  redirectTo: window.location.origin,
+                });
+                if (error) toast.error(error.message);
+                else toast.success('Se o e-mail estiver cadastrado, você receberá as instruções.');
+                setBusy(false);
+              }}
+            >
+              Esqueci minha senha
+            </Button>
+          </form>
+        ) : (
+          <div className="setup-message">
+            <ShieldCheck size={22} />
+            <div>
+              <strong>Seu CRM está pronto para configurar</strong>
+              <p>
+                Conecte seu projeto Supabase para ativar contas, dados compartilhados e documentos
+                privados. O passo a passo está no README do projeto.
+              </p>
+            </div>
+          </div>
+        )}
+        {demoAllowed && (
+          <div className="demo-entry">
+            <Button variant="outline" onClick={startDemo}>
+              Explorar demonstração
+            </Button>
+            <span>Ambiente separado, com dados fictícios.</span>
+          </div>
+        )}
+        <small className="login-footnote">Acesso exclusivo à equipe Dunnas Planejados.</small>
+      </div>
+    </div>
+  );
+}

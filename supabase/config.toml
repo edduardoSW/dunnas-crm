@@ -1,0 +1,11 @@
+project_id = "dunnas-crm"
+[functions.landing-intake]
+verify_jwt = false
+[functions.ai-workbench]
+verify_jwt = true
+[functions.commercial-assistant]
+verify_jwt = true
+[functions.customer-privacy]
+verify_jwt = true
+[functions.google-calendar]
+verify_jwt = true
