@@ -47,7 +47,7 @@ export function demoSeed(): Database {
   db.briefings = project ? [make({ name: 'Briefing inicial · ' + project.name, customer_id: project.customer_id, project_id: project.id, content: 'Cliente busca soluções de armazenamento, acabamento amadeirado e entrega coordenada com a obra. Revisar medidas em visita técnica.' })] : [];
   db.business_profile = [make({ name: 'Dunnas Planejados · Demonstração', tax_id: '00.000.000/0000-00', address: 'Endereço comercial demonstrativo', phone: '5581999000000', email: 'comercial@demo.dunnas.local', warranty_terms: 'Condições demonstrativas. Substituir pelos termos oficiais.', default_warranty_years: 5, ai_daily_limit: 50 })];
   db.ai_usage = [make({ user_id: demoProfile.id, day: today(), count: 4 })];
-  db.ai_generations = [make({ name: 'Briefing demonstrativo', user_id: demoProfile.id, customer_id: firstCustomer?.id, content: 'Rascunho gerado para demonstração. Requer revisão humana.', model: 'gemini-2.5-flash', request_status: 'success', input_tokens: 320, output_tokens: 180 })];
+  db.ai_generations = [make({ name: 'Briefing demonstrativo', user_id: demoProfile.id, customer_id: firstCustomer?.id, content: 'Rascunho gerado para demonstração. Requer revisão humana.', model: 'gemini-3.5-flash-lite', request_status: 'success', input_tokens: 320, output_tokens: 180 })];
   db.profiles = [
     make(demoProfile),
     make({ name: 'Rafael Almeida', role: 'attendant', active: true }),

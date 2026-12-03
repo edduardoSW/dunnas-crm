@@ -3,9 +3,9 @@ import { toast } from 'sonner';
 import type { Database, Profile, RecordRow } from '../types';
 import { tables } from '../lib/entities';
 import { validateRecord, normalizePhone } from '../lib/rules';
-import { demoProfile, loadDemo } from '../services/demo';
+import { demoProfile, loadDemo, demoSeed } from '../services/demo';
 import { fetchDatabase, removeRecord, saveRecord } from '../services/repository';
-import { supabase } from '../services/supabase';
+import { supabase, demoAllowed } from '../services/supabase';
 const empty = () => Object.fromEntries(tables.map((t) => [t, []])) as Database;
 type CRM = {
   db: Database;
@@ -17,6 +17,7 @@ type CRM = {
   save: (table: string, row: Partial<RecordRow>) => Promise<RecordRow>;
   remove: (table: string, id: string) => Promise<void>;
   startDemo: () => void;
+  resetDemo: () => void;
   signOut: () => Promise<void>;
   setDb: React.Dispatch<React.SetStateAction<Database>>;
 };
@@ -68,6 +69,13 @@ export function CRMProvider({ children }: { children: ReactNode }) {
     }
   }
   useEffect(() => {
+    if (demoAllowed) {
+      setDb(loadDemo());
+      setProfile(demoProfile);
+      setDemo(true);
+      setLoading(false);
+      return;
+    }
     void refresh();
     if (!supabase) return;
     const {
@@ -197,6 +205,15 @@ export function CRMProvider({ children }: { children: ReactNode }) {
           setDemo(true);
           setLoading(false);
           setError('');
+        },
+        resetDemo: () => {
+          const fresh = demoSeed();
+          setDb(fresh);
+          setProfile(demoProfile);
+          setDemo(true);
+          setLoading(false);
+          setError('');
+          toast.success('Dados demonstrativos restaurados.');
         },
         signOut,
       }}

@@ -9,3 +9,5 @@ verify_jwt = true
 verify_jwt = true
 [functions.google-calendar]
 verify_jwt = true
+[functions.google-calendar-callback]
+verify_jwt = false

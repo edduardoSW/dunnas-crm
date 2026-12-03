@@ -91,7 +91,7 @@ const groups = [
 ];
 const adminPages = ['campaigns', 'reports', 'settings', 'profiles','financial','partners','business'];
 export default function App() {
-  const { db, profile, demo, loading, error, refresh, signOut, save } = useCRM();
+  const { db, profile, demo, loading, error, refresh, signOut, save, resetDemo } = useCRM();
   const [page, setPage] = useState('overview'),
     [collapsed, setCollapsed] = useState(false),
     [mobile, setMobile] = useState(false),
@@ -288,6 +288,7 @@ export default function App() {
           <div className="demo-banner">
             <span>AMBIENTE DE DEMONSTRAÇÃO</span>
             <p>Dados fictícios · alterações salvas apenas neste navegador</p>
+            <Button variant="ghost" size="sm" onClick={resetDemo}>Restaurar demonstração</Button>
           </div>
         )}
         <main>
