@@ -131,11 +131,13 @@ export function EntityTable({
         String(a[sort] ?? '').localeCompare(String(b[sort] ?? ''), 'pt-BR', { numeric: true }) *
         (descending ? -1 : 1),
     );
-  const pages = Math.max(1, Math.ceil(filtered.length / 8)),
+  const sellerReadOnly = profile?.role !== 'admin' && ['catalog_items', 'price_packages', 'room_materials'].includes(table),
+    pages = Math.max(1, Math.ceil(filtered.length / 8)),
     current = Math.min(page, pages - 1),
     visible = filtered.slice(current * 8, current * 8 + 8),
     canCreate =
       !readOnly &&
+      !sellerReadOnly &&
       entity.fields.length > 0 &&
       table !== 'profiles' &&
       (!entity.admin || profile?.role === 'admin');

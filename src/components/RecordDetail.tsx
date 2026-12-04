@@ -44,6 +44,7 @@ export function RecordDetail({
     [message, setMessage] = useState(false),
     [deleting, setDeleting] = useState(false),
     [busy, setBusy] = useState(false);
+  const sellerReadOnly = profile?.role !== 'admin' && ['catalog_items', 'price_packages', 'room_materials'].includes(table);
   if (!row) return null;
   const customerId =
       table === 'customers'
@@ -162,7 +163,7 @@ export function RecordDetail({
         description={e.description}
       >
         <div className="detail-actions">{table==='quotes'&&<Button onClick={()=>setCalculating(true)}>Editar proposta / gerar PDF</Button>}
-          {e.fields.length > 0 && (!e.admin || profile?.role === 'admin') && (
+          {e.fields.length > 0 && !sellerReadOnly && (!e.admin || profile?.role === 'admin') && (
             <Button variant="outline" size="sm" onClick={() => setEditing(true)}>
               <Pencil size={15} />
               Editar

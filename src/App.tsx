@@ -90,7 +90,7 @@ const groups = [
     ],
   },
 ];
-const adminPages = ['campaigns', 'reports', 'settings', 'profiles','financial','business'];
+const sellerRestrictedPages = ['operations', 'campaigns', 'reports', 'settings', 'profiles', 'financial', 'business'];
 export default function App() {
   const { db, profile, demo, loading, error, refresh, signOut, save, resetDemo, switchDemoProfile } = useCRM();
   const [page, setPage] = useState('overview'),
@@ -114,6 +114,9 @@ export default function App() {
     });
     return () => subscription.unsubscribe();
   }, []);
+  useEffect(() => {
+    if (profile?.role !== 'admin' && sellerRestrictedPages.includes(page)) setPage('overview');
+  }, [profile?.role, page]);
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
@@ -155,7 +158,7 @@ export default function App() {
       </>
     );
   const profileRole = profile.name === 'Marcos' ? 'Vendedor' : profile.role === 'admin' ? 'Administradora' : 'Atendimento';
-  const actualPage = profile.role !== 'admin' && adminPages.includes(page) ? 'customers' : page;
+  const actualPage = profile.role !== 'admin' && sellerRestrictedPages.includes(page) ? 'overview' : page;
   return (
     <div className={`app-shell ${collapsed ? 'sidebar-collapsed' : ''}`}>
       <aside className={`sidebar ${mobile ? 'mobile-open' : ''}`}>
@@ -195,7 +198,7 @@ export default function App() {
             .map((g) => (
               <div className="nav-group" key={g.title}>
                 <span className="nav-group-title">{g.title}</span>
-                {g.items.map((item) => (
+                {g.items.filter((item) => profile.role === 'admin' || item.id !== 'operations').map((item) => (
                   <button
                     title={collapsed ? item.label : undefined}
                     key={item.id}
@@ -324,11 +327,7 @@ export default function App() {
               <div className="skeleton tall" />
             </div>
           ) : actualPage === 'overview' ? (
-            profile.role === 'admin' ? (
-              <Dashboard onOpen={open} navigate={navigate} />
-            ) : (
-              <FollowUps onOpen={open} />
-            )
+            <Dashboard onOpen={open} navigate={navigate} />
           ) : actualPage === 'inbox' ? (<ConversationCenter onOpen={open} />) : actualPage === 'financial' ? (<Financial onOpen={open}/>) : ['operations','catalog','business'].includes(actualPage) ? (<BusinessHub key={actualPage} module={actualPage} onOpen={open}/>) : actualPage === 'reports' ? (
             <Dashboard report onOpen={open} navigate={navigate} />
           ) : actualPage === 'deals' ? (

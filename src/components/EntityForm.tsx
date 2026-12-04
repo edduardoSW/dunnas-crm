@@ -89,7 +89,7 @@ export function EntityForm({
               options = options.filter((r) => r.customer_id === values.customer_id);
             if (f.ref === 'project_rooms' && values.project_id)
               options = options.filter((r) => r.project_id === values.project_id);
-            if (f.ref === 'profiles') options = options.filter((r) => r.active);
+            if (f.ref === 'profiles') options = options.filter((r) => r.active && (profile?.role === 'admin' || r.id === profile?.id));
             return (
               <label className={f.type === 'textarea' ? 'field full' : 'field'} key={f.key}>
                 <span>

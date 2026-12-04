@@ -1,12 +1,53 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import type { Database, Profile, RecordRow } from '../types';
-import { tables } from '../lib/entities';
+import { entities, tables } from '../lib/entities';
 import { validateRecord, normalizePhone } from '../lib/rules';
 import { demoProfile, loadDemo, demoSeed, selectedDemoProfile, DEMO_PROFILE_KEY } from '../services/demo';
 import { fetchDatabase, removeRecord, saveRecord } from '../services/repository';
 import { supabase, demoAllowed } from '../services/supabase';
 const empty = () => Object.fromEntries(tables.map((t) => [t, []])) as Database;
+function demoScope(db: Database, profile: Profile | null) {
+  if (!profile || profile.role === 'admin') return db;
+  const own = (table: string, predicate: (row: RecordRow) => boolean) => (db[table] || []).filter(predicate);
+  const customers = own('customers', (row) => row.responsible_id === profile.id);
+  const customerIds = new Set(customers.map((row) => row.id));
+  const deals = own('deals', (row) => row.responsible_id === profile.id || customerIds.has(row.customer_id));
+  const dealIds = new Set(deals.map((row) => row.id));
+  const projects = own('projects', (row) => row.responsible_id === profile.id || customerIds.has(row.customer_id));
+  const projectIds = new Set(projects.map((row) => row.id));
+  const quotes = own('quotes', (row) => customerIds.has(row.customer_id) || projectIds.has(row.project_id));
+  const quoteIds = new Set(quotes.map((row) => row.id));
+  const conversations = own('conversations', (row) => row.assigned_to === profile.id || customerIds.has(row.customer_id));
+  const conversationIds = new Set(conversations.map((row) => row.id));
+  const scoped = { ...db };
+  scoped.customers = customers;
+  scoped.properties = own('properties', (row) => customerIds.has(row.customer_id));
+  scoped.leads = own('leads', (row) => customerIds.has(row.customer_id));
+  scoped.deals = deals;
+  scoped.projects = projects;
+  scoped.project_rooms = own('project_rooms', (row) => projectIds.has(row.project_id));
+  scoped.room_measurements = own('room_measurements', (row) => projectIds.has(row.project_id) || row.responsible_id === profile.id);
+  scoped.project_references = own('project_references', (row) => projectIds.has(row.project_id));
+  scoped.quotes = quotes;
+  scoped.quote_items = own('quote_items', (row) => quoteIds.has(row.quote_id));
+  scoped.appointments = own('appointments', (row) => row.responsible_id === profile.id);
+  scoped.follow_ups = own('follow_ups', (row) => row.responsible_id === profile.id);
+  scoped.customer_notes = own('customer_notes', (row) => customerIds.has(row.customer_id));
+  scoped.conversations = conversations;
+  scoped.messages = own('messages', (row) => conversationIds.has(row.conversation_id));
+  scoped.project_documents = own('project_documents', (row) => projectIds.has(row.project_id));
+  const documentIds = new Set(scoped.project_documents.map((row) => row.id));
+  scoped.document_versions = own('document_versions', (row) => documentIds.has(row.document_id));
+  scoped.quote_versions = own('quote_versions', (row) => quoteIds.has(row.quote_id));
+  scoped.deal_stage_history = own('deal_stage_history', (row) => dealIds.has(row.deal_id));
+  scoped.notifications = own('notifications', (row) => row.user_id === profile.id);
+  scoped.ai_usage = own('ai_usage', (row) => row.user_id === profile.id);
+  scoped.ai_generations = own('ai_generations', (row) => row.user_id === profile.id || customerIds.has(row.customer_id));
+  scoped.activity_logs = own('activity_logs', (row) => row.actor_id === profile.id);
+  for (const table of tables.filter((table) => entities[table]?.admin && !['profiles', 'pipeline_stages', 'lead_sources', 'loss_reasons'].includes(table))) scoped[table] = [];
+  return scoped;
+}
 type CRM = {
   db: Database;
   profile: Profile | null;
@@ -30,6 +71,7 @@ export function CRMProvider({ children }: { children: ReactNode }) {
     [demo, setDemo] = useState(false),
     [loading, setLoading] = useState(!!supabase),
     [error, setError] = useState('');
+  const visibleDb = useMemo(() => demoScope(db, demo ? profile : null), [db, demo, profile]);
   async function refresh() {
     if (demo) { setDb(loadDemo()); toast.success('Demonstração atualizada.'); return; }
     try {
@@ -200,7 +242,7 @@ export function CRMProvider({ children }: { children: ReactNode }) {
   return (
     <Context.Provider
       value={{
-        db,
+        db: visibleDb,
         profile,
         demo,
         loading,
