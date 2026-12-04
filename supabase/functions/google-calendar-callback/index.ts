@@ -10,6 +10,7 @@ Deno.serve(async (req: Request) => {
   const error = url.searchParams.get('error');
   const appUrl = Deno.env.get('GOOGLE_APP_URL');
   try {
+    if (!appUrl) throw new Error('GOOGLE_APP_URL não configurado.');
     if (error) throw new Error('Autorização Google recusada.');
     if (!state || !code) throw new Error('Retorno OAuth incompleto.');
     const db = adminClient();
@@ -21,7 +22,7 @@ Deno.serve(async (req: Request) => {
     if (!tokens.refresh_token) throw new Error('O Google não retornou refresh token. Autorize novamente.');
     const stored = await db.from('calendar_connections').upsert({ user_id: saved.data.user_id, tokens_encrypted: await seal(JSON.stringify({ ...tokens, expires_at: Date.now() + tokens.expires_in * 1000 })), last_error: null });
     if (stored.error) throw stored.error;
-    return appUrl ? Response.redirect(`${appUrl.replace(/\/$/, '')}/?calendar=connected`, 302) : new Response('Google Calendar conectado. Volte ao CRM.', { headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+    return Response.redirect(`${appUrl.replace(/\/$/, '')}/?calendar=connected`, 302);
   } catch (e) {
     return appUrl ? Response.redirect(`${appUrl.replace(/\/$/, '')}/?calendar_error=${encodeURIComponent((e as Error).message)}`, 302) : new Response((e as Error).message, { status: 400 });
   }

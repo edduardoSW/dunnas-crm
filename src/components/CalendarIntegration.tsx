@@ -7,10 +7,10 @@ import { today, day } from '../lib/utils';
 import { suggestSlots, type Busy } from '../lib/scheduling';
 import { whatsappLink } from '../lib/rules';
 
-const CALENDAR_CONNECT_PENDING = 'dunnas-calendar-connect-pending';
-
 export async function calendarCall(body: Record<string, unknown>) {
   if (!supabase) throw new Error('Configure o Supabase.');
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session) throw new Error('Entre na sua conta Dunnas antes de conectar uma agenda.');
   const { data, error } = await supabase.functions.invoke('google-calendar', { body });
   if (error || data?.error) throw new Error(data?.error || 'Falha na integração Google Calendar.');
   return data;
@@ -20,24 +20,15 @@ export function CalendarIntegration() {
   const { demo, refresh } = useCRM();
   const [state, setState] = useState<{ configured?: boolean; connected?: boolean; last_sync?: string; last_error?: string; calendar_id?: string }>({});
   const [calendars, setCalendars] = useState<{ id: string; name: string }[]>([]), [busy, setBusy] = useState(false), [error, setError] = useState('');
-  const status = async () => { if (demo) { setState({ configured: true, connected: false }); return; } try { setState(await calendarCall({ action: 'status' })); setError(''); } catch (e) { setError((e as Error).message); } };
+  const status = async () => { if (demo) { setState({ configured: false, connected: false }); setError(''); return; } try { setState(await calendarCall({ action: 'status' })); setError(''); } catch (e) { setError((e as Error).message); } };
   useEffect(() => {
     void status();
-    if (!demo && localStorage.getItem(CALENDAR_CONNECT_PENDING) === '1') {
-      localStorage.removeItem(CALENDAR_CONNECT_PENDING);
-      void act('connect');
-    }
   }, [demo]);
   const act = async (action: string, extra: Record<string, unknown> = {}) => { setBusy(true); try {
-    if (action === 'connect' && demo) {
-      if (!supabase) throw new Error('Supabase não configurado.');
-      localStorage.setItem(CALENDAR_CONNECT_PENDING, '1');
-      const { error: authError } = await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: window.location.origin, scopes: 'https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/calendar.calendarlist.readonly https://www.googleapis.com/auth/calendar.freebusy', queryParams: { access_type: 'offline', prompt: 'consent' } } });
-      if (authError) { localStorage.removeItem(CALENDAR_CONNECT_PENDING); throw authError; } return;
-    }
+    if (action === 'connect' && demo) throw new Error('A demonstração é pública. Entre na sua conta Dunnas para conectar uma agenda individual.');
     const result = await calendarCall({ action, ...extra }); if (result.url) window.location.assign(result.url); if (result.calendars) setCalendars(result.calendars); if (result.problems?.length) toast.error(result.problems.join('\n')); if (action === 'sync') { toast.success(`${result.processed} compromissos processados.`); await refresh(); } await status();
   } catch (e) { toast.error((e as Error).message); } finally { setBusy(false); } };
-  return <section className="panel integration-panel"><div className="panel-heading"><h2>Google Calendar</h2><span>{demo ? 'Pronto para conectar uma conta real' : state.connected ? 'Conectado' : state.configured ? 'Não conectado' : 'Configuração pendente'}</span></div><p>Conta individual. Sincronizamos os compromissos do CRM; eventos pessoais contribuem apenas com intervalos ocupados.</p>{demo && <p className="notice">A demonstração usa agenda interna fictícia. Para acessar uma agenda real, entre com sua conta Google; dados pessoais não são exibidos no CRM.</p>}{error && <p role="alert">{error}</p>}{state.last_sync && <p>Última sincronização: {day(state.last_sync)} · Agenda: {state.calendar_id}</p>}{state.last_error && <p className="notice" role="alert">{state.last_error}</p>}<div className="toolbar-actions"><Button disabled={busy} variant="outline" onClick={status}>Atualizar estado</Button>{state.connected ? <><Button disabled={busy} onClick={() => act('sync')}>Sincronizar agora</Button><Button disabled={busy} variant="outline" onClick={() => act('calendars')}>Escolher agenda</Button><Button disabled={busy} variant="ghost" onClick={() => act('disconnect')}>Desconectar</Button></> : <Button disabled={busy || !state.configured} onClick={() => act('connect')}>Conectar minha conta</Button>}</div>{calendars.length > 0 && <label className="field"><span>Agenda com acesso de escrita</span><select value={state.calendar_id || ''} onChange={(e) => act('select', { calendar_id: e.target.value })}><option value="">Selecione</option>{calendars.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>}</section>;
+  return <section className="panel integration-panel"><div className="panel-heading"><h2>Google Calendar</h2><span>{demo ? 'Disponível após entrar' : state.connected ? 'Conectado' : state.configured ? 'Não conectado' : 'Configuração pendente'}</span></div><p>Conta individual. Sincronizamos os compromissos do CRM; eventos pessoais contribuem apenas com intervalos ocupados.</p>{demo && <p className="notice">A demonstração continua pública e usa agenda interna fictícia. Para acessar uma agenda real, entre na sua conta Dunnas; a autorização Google será individual e os dados não serão compartilhados com outros visitantes.</p>}{error && <p role="alert">{error}</p>}{state.last_sync && <p>Última sincronização: {day(state.last_sync)} · Agenda: {state.calendar_id}</p>}{state.last_error && <p className="notice" role="alert">{state.last_error}</p>}<div className="toolbar-actions"><Button disabled={busy} variant="outline" onClick={status}>Atualizar estado</Button>{state.connected ? <><Button disabled={busy} onClick={() => act('sync')}>Sincronizar agora</Button><Button disabled={busy} variant="outline" onClick={() => act('calendars')}>Escolher agenda</Button><Button disabled={busy} variant="ghost" onClick={() => act('disconnect')}>Desconectar</Button></> : <Button disabled={busy || demo || !state.configured} onClick={() => act('connect')}>Conectar minha conta</Button>}</div>{calendars.length > 0 && <label className="field"><span>Agenda com acesso de escrita</span><select value={state.calendar_id || ''} onChange={(e) => act('select', { calendar_id: e.target.value })}><option value="">Selecione</option>{calendars.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>}</section>;
 }
 
 export function VisitSuggestions({ customerId }: { customerId?: string }) {

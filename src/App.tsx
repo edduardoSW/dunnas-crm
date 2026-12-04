@@ -115,6 +115,18 @@ export default function App() {
     return () => subscription.unsubscribe();
   }, []);
   useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('calendar') === 'connected') toast.success('Google Calendar conectado. Atualize o estado da integração.');
+    const calendarError = params.get('calendar_error');
+    if (calendarError) toast.error(`Google Calendar: ${calendarError}`);
+    if (params.has('calendar') || params.has('calendar_error')) {
+      params.delete('calendar');
+      params.delete('calendar_error');
+      const query = params.toString();
+      window.history.replaceState({}, '', `${window.location.pathname}${query ? `?${query}` : ''}${window.location.hash}`);
+    }
+  }, []);
+  useEffect(() => {
     if (profile?.role !== 'admin' && sellerRestrictedPages.includes(page)) setPage('overview');
   }, [profile?.role, page]);
   useEffect(() => {
