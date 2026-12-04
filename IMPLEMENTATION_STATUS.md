@@ -46,6 +46,14 @@ Atualizado em 03/12/2026.
 ## Inteligência de aquisição — 03/12/2026
 
 - Migration `202612030004_acquisition_intelligence.sql` aplicada no Supabase remoto.
+
+## Google Calendar e análise digital — 04/12/2026
+
+- Corrigido o bloqueio do modo demo que desabilitava o botão de conexão; a demonstração agora oferece entrada OAuth para uma conta real sem misturar dados fictícios.
+- O boot prioriza sessão autenticada mesmo com `VITE_ENABLE_DEMO=true`; sem sessão, mantém a demonstração pública.
+- Callback público, comandos Calendar protegidos por JWT, tokens criptografados por usuário e renovação via refresh token preservados.
+- Grounding Google Search e URL Context adicionados somente à análise digital estratégica, com URLs HTTPS limitadas, fontes persistidas e cache.
+- Indicadores de conversão continuam calculados pelo CRM; métricas externas não são inventadas.
 - Criadas estruturas para integrações oficiais de marketing, snapshots de métricas e cache de análises estratégicas.
 - RPC `acquisition_snapshot` consolida leads, qualificados, contratos e receita por canal no backend.
 - Edge Function autenticada `commercial-insights` publicada; usa cache por período/hash, Gemini sob demanda e metadados reais de tokens.

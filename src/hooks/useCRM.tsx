@@ -69,22 +69,24 @@ export function CRMProvider({ children }: { children: ReactNode }) {
     }
   }
   useEffect(() => {
-    if (demoAllowed) {
-      setDb(loadDemo());
-      setProfile(demoProfile);
-      setDemo(true);
-      setLoading(false);
-      return;
+    let active = true;
+    async function boot() {
+      if (demoAllowed && supabase) {
+        const { data: { user } } = await supabase.auth.getUser();
+        if (user) { setDemo(false); await refresh(); return; }
+      }
+      if (!active) return;
+      if (demoAllowed) {
+        setDb(loadDemo()); setProfile(demoProfile); setDemo(true); setLoading(false); return;
+      }
+      await refresh();
     }
-    void refresh();
-    if (!supabase) return;
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((event) => {
-      if (event === 'SIGNED_IN' || event === 'SIGNED_OUT' || event === 'TOKEN_REFRESHED')
-        setTimeout(() => void refresh(), 0);
+    void boot();
+    if (!supabase) return () => { active = false; };
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event) => {
+      if (event === 'SIGNED_IN' || event === 'SIGNED_OUT' || event === 'TOKEN_REFRESHED') setTimeout(() => { if (event === 'SIGNED_IN') setDemo(false); void refresh(); }, 0);
     });
-    return () => subscription.unsubscribe();
+    return () => { active = false; subscription.unsubscribe(); };
   }, []);
   useEffect(() => {
     if (demo) {
