@@ -29,13 +29,14 @@ export const adminClient = () =>
   createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
-export async function authenticate(req: Request) {
+export async function authenticate(req: Request, allowAnonymous = false) {
   const auth = req.headers.get('Authorization');
   if (!auth?.startsWith('Bearer ')) throw new Error('Não autorizado');
   const client = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_ANON_KEY')!, {
     global: { headers: { Authorization: auth } },
     auth: { persistSession: false, autoRefreshToken: false },
   });
+  if (allowAnonymous && user?.is_anonymous) return { client, user, profile: null };
   const {
     data: { user },
     error,
