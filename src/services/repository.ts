@@ -82,8 +82,8 @@ export async function signedFile(path: string) {
   if (error) throw new Error(error.message);
   return data.signedUrl;
 }
-export async function generateAI(customerId: string, intent: string, context?: Record<string, unknown>) {
-  if (!supabase) {
+export async function generateAI(customerId: string, intent: string, context?: Record<string, unknown>, demo = false) {
+  if (demo || !supabase) {
     const action = /orçamento|proposta/i.test(intent) ? 'proposal' : /resumir|briefing/i.test(intent) ? 'summary' : /próxim|acompan|reativar|pós/i.test(intent) ? 'followup' : 'briefing';
     const data = await invokeDemoAI({ action, customer_id: customerId, intent, context });
     return data.content;

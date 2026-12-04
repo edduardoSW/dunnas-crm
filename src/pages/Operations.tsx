@@ -221,7 +221,7 @@ export function Assistant({ onOpen }: { onOpen: (t: string, id: string) => void 
       </div>
       <div className="detail-tabs page-tabs">
         {[
-          ['compose', 'Preparar mensagem'], ['workbench','Qualifica??o e insights'],
+          ['compose', 'Preparar mensagem'], ['workbench', 'Qualificação e insights'],
           ['templates', 'Modelos de mensagens'],
           ['history', 'Histórico de gerações'],
         ].map(([id, label]) => (
