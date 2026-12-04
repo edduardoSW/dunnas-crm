@@ -7,6 +7,7 @@ import { dateTime, today } from '../lib/utils';
 import type { RecordRow } from '../types';
 import { Button } from './ui/button';
 import { Dialog } from './ui/dialog';
+import { calendarCall, ensureCalendarSession } from '../services/calendar';
 export function EntityForm({
   table,
   initial = {},
@@ -18,7 +19,7 @@ export function EntityForm({
   onClose: () => void;
   onSaved?: (r: RecordRow) => void;
 }) {
-  const { db, profile, save } = useCRM(),
+  const { db, profile, save, demo } = useCRM(),
     entity = entities[table];
   const [values, setValues] = useState<Record<string, any>>(() => {
     const v: Record<string, any> = { responsible_id: profile?.id };
@@ -45,7 +46,10 @@ export function EntityForm({
   }, [table, values.customer_id, values.guest_emails, db.customers]);
   const [busy, setBusy] = useState(false),
     [additional, setAdditional] = useState(false),
-    [error, setError] = useState('');
+    [error, setError] = useState(''),
+    [calendarInfo, setCalendarInfo] = useState<{ connected?: boolean; google_email?: string; google_name?: string; calendar_id?: string }>({}),
+    [createdMeet, setCreatedMeet] = useState('');
+  useEffect(() => { if (table !== 'appointments') return; void (async () => { try { if (demo) await ensureCalendarSession(); setCalendarInfo(await calendarCall({ action: 'status' })); } catch { setCalendarInfo({}); } })(); }, [table, demo]);
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
@@ -64,6 +68,24 @@ export function EntityForm({
                 : f.type === 'datetime-local'
                   ? dateTime(v)
                   : v;
+      }
+      if (table === 'appointments') {
+        const existingEventId = String((initial as RecordRow & { google_event_id?: string }).google_event_id || '');
+        const event = { id: String(row.id || crypto.randomUUID()), summary: String(row.name || ''), description: String(row.notes || ''), location: String(row.address || ''), start_at: row.start_at, end_at: row.end_at, guest_emails: String(row.guest_emails || ''), guests_confirmed: Boolean(row.guests_confirmed), use_meet: row.type === 'Reunião online pelo Google Meet' };
+        if (initial.id) {
+          const result = await save(table, row);
+          if (existingEventId || initial.id) await calendarCall({ action: 'event_update', event: { ...event, id: existingEventId || initial.id, appointment_id: initial.id } });
+          onSaved?.(result); if (createdMeet) return; onClose(); return;
+        }
+        if (row.customer_id && row.responsible_id) {
+          const result = await save(table, { ...row, id: event.id });
+          const synced = await calendarCall({ action: 'event_create', event: { ...event, appointment_id: result.id } });
+          await save(table, { id: result.id, google_event_id: synced.event?.id, google_meet_url: synced.google_meet_url, guest_statuses: JSON.stringify(synced.event?.attendees || []) });
+          onSaved?.(result); if (synced.google_meet_url) { setCreatedMeet(synced.google_meet_url); toast.success('Evento criado com Google Meet real.'); } else onClose(); return;
+        }
+        const synced = await calendarCall({ action: 'event_create', event });
+        toast.success(synced.google_meet_url ? 'Evento criado com Google Meet real.' : 'Evento criado na agenda Google.');
+        onSaved?.({ ...row, id: event.id, google_event_id: synced.event?.id, google_meet_url: synced.google_meet_url } as RecordRow); if (synced.google_meet_url) { setCreatedMeet(synced.google_meet_url); toast.success('Evento criado com Google Meet real.'); } else onClose(); return;
       }
       const result = await save(table, row);
       onSaved?.(result);
@@ -85,7 +107,9 @@ export function EntityForm({
     >
       <form onSubmit={submit}>
         <div className="form-grid">
+          {table === 'appointments' && <p className="notice full">{calendarInfo.connected ? `Conta Google: ${calendarInfo.google_email || calendarInfo.google_name || 'conectada'} · Agenda: ${calendarInfo.calendar_id || 'principal'}` : 'Conecte uma conta Google para registrar este compromisso na agenda real.'}</p>}
           {entity.fields.map((f) => {
+            if (f.readonly) return null;
             if (table === 'customers' && !additional && !['name','phone','environment_status','architectural_status','visit_availability'].includes(f.key)) return null;
             let options = f.ref ? db[f.ref] || [] : [];
             if (f.ref === 'projects' && values.customer_id)
@@ -164,6 +188,7 @@ export function EntityForm({
             {error}
           </p>
         )}
+        {createdMeet && <div className="notice full"><strong>Google Meet criado:</strong> <a href={createdMeet} target="_blank" rel="noreferrer">Entrar na reunião</a><Button type="button" variant="outline" onClick={() => navigator.clipboard.writeText(createdMeet).then(() => toast.success('Link copiado.'))}>Copiar link</Button></div>}
         <div className="dialog-footer">
           <Button type="button" variant="outline" onClick={onClose} disabled={busy}>
             Cancelar

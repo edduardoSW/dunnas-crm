@@ -132,7 +132,7 @@ export const entities: Record<string, Entity> = {
     columns: ['name', 'customer_id', 'type', 'status'],
     fields: [
       t('name', 'Identificação do imóvel', true),
-      customer,
+      r('customer_id', 'Cliente', 'customers'),
       s('type', 'Tipo', ['Casa', 'Apartamento', 'Estabelecimento comercial']),
       t('address', 'Endereço'),
       n('area', 'Área aproximada (m²)'),
@@ -327,7 +327,7 @@ export const entities: Record<string, Entity> = {
     columns: ['name', 'customer_id', 'start_at', 'responsible_id', 'status'],
     fields: [
       t('name', 'Título', true),
-      customer,
+      r('customer_id', 'Cliente', 'customers'),
       project,
       s('type', 'Tipo', [
         'Primeiro atendimento',
@@ -343,11 +343,11 @@ export const entities: Record<string, Entity> = {
       ]),
       { key: 'start_at', label: 'Início (Brasília)', type: 'datetime-local', required: true },
       { key: 'end_at', label: 'Término (Brasília)', type: 'datetime-local', required: true },
-      { ...owner, required: true },
+      owner,
       t('address', 'Local / endereço'),
       { key: 'guest_emails', label: 'Convidados (e-mails, separados por vírgula)' },
       { key: 'guests_confirmed', label: 'Convites autorizados', type: 'checkbox' },
-      { key: 'google_meet_url', label: 'Link do Google Meet', type: 'url' },
+      { key: 'google_meet_url', label: 'Link do Google Meet', type: 'url', readonly: true },
       { key: 'guest_statuses', label: 'Status dos convidados', type: 'textarea', readonly: true },
       s('status', 'Situação', ['Agendado', 'Compareceu', 'Ausente', 'Cancelado']),
       notes,
