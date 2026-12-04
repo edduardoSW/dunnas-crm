@@ -1,4 +1,4 @@
-import type { Database, RecordRow } from '../types';
+import type { Database, Profile, RecordRow } from '../types';
 import { tables, stages, sources, losses } from '../lib/entities';
 import { today } from '../lib/utils';
 export const DEMO_DATA_VERSION = 3;
@@ -8,6 +8,17 @@ export const demoProfile = {
   role: 'admin' as const,
   active: true,
 };
+export const demoProfiles = [
+  demoProfile,
+  { id: '00000000-0000-4000-8000-000000000002', name: 'Maria Eduarda', role: 'admin' as const, active: true },
+  { id: '00000000-0000-4000-8000-000000000003', name: 'Marcos', role: 'attendant' as const, active: true },
+];
+export const DEMO_PROFILE_KEY = 'dunnas-demo-profile';
+export function selectedDemoProfile(profiles: Profile[] = demoProfiles) {
+  let id = '';
+  try { id = localStorage.getItem(DEMO_PROFILE_KEY) || ''; } catch { /* storage unavailable */ }
+  return profiles.find((profile) => profile.id === id) || profiles.find((profile) => profile.id === demoProfile.id) || demoProfile;
+}
 const ago = (days: number) => {
   const d = new Date(`${today()}T12:00:00-03:00`);
   d.setDate(d.getDate() - days);
@@ -49,8 +60,8 @@ export function demoSeed(): Database {
   db.business_profile = [make({ name: 'Dunnas Planejados · Demonstração', tax_id: '00.000.000/0000-00', address: 'Endereço comercial demonstrativo', phone: '5581999000000', email: 'comercial@demo.dunnas.local', warranty_terms: 'Condições demonstrativas. Substituir pelos termos oficiais.', default_warranty_years: 5, ai_daily_limit: 50 })];
   db.ai_usage = [make({ user_id: demoProfile.id, day: today(), count: 4 })];
   db.ai_generations = [make({ name: 'Briefing demonstrativo', user_id: demoProfile.id, customer_id: firstCustomer?.id, content: 'Rascunho gerado para demonstração. Requer revisão humana.', model: 'gemini-3.5-flash-lite', request_status: 'success', input_tokens: 320, output_tokens: 180 })];
-  const mariaEduarda = make({ name: 'Maria Eduarda', role: 'admin', active: true });
-  const marcos = make({ name: 'Marcos', role: 'attendant', active: true });
+  const mariaEduarda = make(demoProfiles[1]);
+  const marcos = make(demoProfiles[2]);
   db.profiles = [make(demoProfile), mariaEduarda, marcos];
   db.pipeline_stages = stages.map((name, i) =>
     make({ name, position: i, kind: i === 7 ? 'won' : i === 8 ? 'lost' : 'open' }),

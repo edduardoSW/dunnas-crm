@@ -3,7 +3,7 @@ import { toast } from 'sonner';
 import type { Database, Profile, RecordRow } from '../types';
 import { tables } from '../lib/entities';
 import { validateRecord, normalizePhone } from '../lib/rules';
-import { demoProfile, loadDemo, demoSeed } from '../services/demo';
+import { demoProfile, loadDemo, demoSeed, selectedDemoProfile, DEMO_PROFILE_KEY } from '../services/demo';
 import { fetchDatabase, removeRecord, saveRecord } from '../services/repository';
 import { supabase, demoAllowed } from '../services/supabase';
 const empty = () => Object.fromEntries(tables.map((t) => [t, []])) as Database;
@@ -18,6 +18,7 @@ type CRM = {
   remove: (table: string, id: string) => Promise<void>;
   startDemo: () => void;
   resetDemo: () => void;
+  switchDemoProfile: (id: string) => void;
   signOut: () => Promise<void>;
   setDb: React.Dispatch<React.SetStateAction<Database>>;
 };
@@ -77,7 +78,7 @@ export function CRMProvider({ children }: { children: ReactNode }) {
       }
       if (!active) return;
       if (demoAllowed) {
-        setDb(loadDemo()); setProfile(demoProfile); setDemo(true); setLoading(false); return;
+        const fresh = loadDemo(); setDb(fresh); setProfile(selectedDemoProfile(fresh.profiles as unknown as Profile[])); setDemo(true); setLoading(false); return;
       }
       await refresh();
     }
@@ -189,6 +190,13 @@ export function CRMProvider({ children }: { children: ReactNode }) {
     setProfile(null);
     setDb(empty());
   }
+  function switchDemoProfile(id: string) {
+    if (!demo) return;
+    const next = db.profiles.find((candidate) => candidate.id === id);
+    if (!next) return;
+    try { localStorage.setItem(DEMO_PROFILE_KEY, next.id); } catch { /* storage unavailable */ }
+    setProfile(next as unknown as Profile);
+  }
   return (
     <Context.Provider
       value={{
@@ -202,15 +210,16 @@ export function CRMProvider({ children }: { children: ReactNode }) {
         remove,
         setDb,
         startDemo: () => {
-          setDb(loadDemo());
-          setProfile(demoProfile);
+          const fresh = loadDemo();
+          setDb(fresh);
+          setProfile(selectedDemoProfile(fresh.profiles as unknown as Profile[]));
           setDemo(true);
           setLoading(false);
           setError('');
         },
         resetDemo: () => {
           const fresh = demoSeed();
-          try { localStorage.setItem('dunnas-demo-version', '3'); } catch { /* storage unavailable */ }
+          try { localStorage.setItem('dunnas-demo-version', '3'); localStorage.setItem(DEMO_PROFILE_KEY, demoProfile.id); } catch { /* storage unavailable */ }
           setDb(fresh);
           setProfile(demoProfile);
           setDemo(true);
@@ -218,6 +227,7 @@ export function CRMProvider({ children }: { children: ReactNode }) {
           setError('');
           toast.success('Dados demonstrativos restaurados.');
         },
+        switchDemoProfile,
         signOut,
       }}
     >

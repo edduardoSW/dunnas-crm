@@ -19,6 +19,8 @@ import {
   Bell,
   ChevronLeft,
   ChevronRight,
+  ChevronDown,
+  Check,
   LogOut,
   Plus,
   Menu,
@@ -91,13 +93,14 @@ const groups = [
 ];
 const adminPages = ['campaigns', 'reports', 'settings', 'profiles','financial','partners','business'];
 export default function App() {
-  const { db, profile, demo, loading, error, refresh, signOut, save, resetDemo } = useCRM();
+  const { db, profile, demo, loading, error, refresh, signOut, save, resetDemo, switchDemoProfile } = useCRM();
   const [page, setPage] = useState('overview'),
     [collapsed, setCollapsed] = useState(false),
     [mobile, setMobile] = useState(false),
     [search, setSearch] = useState(''),
     [searchOpen, setSearchOpen] = useState(false),
     [notifications, setNotifications] = useState(false),
+    [profileMenu, setProfileMenu] = useState(false),
     [selected, setSelected] = useState<{ table: string; id: string } | null>(null),
     [newCustomer, setNewCustomer] = useState(false), [calculator,setCalculator]=useState(false),
     [help, setHelp] = useState(false),
@@ -127,6 +130,7 @@ export default function App() {
     setMobile(false);
     setSelected(null);
     window.scrollTo(0, 0);
+    setProfileMenu(false);
   }
   function open(table: string, id: string) {
     setSelected({ table, id });
@@ -151,6 +155,7 @@ export default function App() {
         )}
       </>
     );
+  const profileRole = profile.name === 'Marcos' ? 'Vendedor' : profile.role === 'admin' ? 'Administradora' : 'Atendimento';
   const actualPage = profile.role !== 'admin' && adminPages.includes(page) ? 'customers' : page;
   return (
     <div className={`app-shell ${collapsed ? 'sidebar-collapsed' : ''}`}>
@@ -216,14 +221,15 @@ export default function App() {
           <button
             className="profile"
             onClick={() => {
-              if (profile.role === 'admin') open('profiles', profile.id);
+              if (demo) setProfileMenu((value) => !value);
+              else if (profile.role === 'admin') open('profiles', profile.id);
               else setHelp(true);
             }}
           >
             <span className="avatar">{initials(profile.name)}</span>
             <div>
               <strong>{profile.name}</strong>
-              <span>{profile.role === 'admin' ? 'Administradora' : 'Atendimento'}</span>
+              <span>{profileRole}</span>
             </div>
           </button>
           <button
@@ -281,7 +287,15 @@ export default function App() {
               {pending.length + unread.length > 0 && <i />}
             </button>
             <span className="topbar-divider" />
-            <span className="avatar small">{initials(profile.name)}</span>
+            <div className="profile-menu-anchor">
+              <button className={`profile-trigger ${profileMenu ? 'active' : ''}`} aria-label="Selecionar usuario" aria-expanded={profileMenu} onClick={() => demo && setProfileMenu((value) => !value)}>
+                <span className="avatar small">{initials(profile.name)}</span><ChevronDown size={14} />
+              </button>
+              {demo && profileMenu && <div className="profile-menu" role="menu">
+                <div className="profile-menu-title">Perfil de demonstracao</div>
+                {db.profiles.filter((candidate) => ['Maria Julia', 'Maria Eduarda', 'Marcos'].includes(String(candidate.name))).map((candidate) => { const candidateId = String(candidate.id || ''); const candidateName = String(candidate.name || ''); return <button key={candidateId || candidateName} role="menuitem" className={candidateId === profile.id ? 'selected' : ''} onClick={() => { switchDemoProfile(candidateId); setProfileMenu(false); }}><span className="avatar tiny">{initials(candidateName)}</span><span><strong>{candidateName}</strong><small>{candidateName === 'Marcos' ? 'Vendedor' : 'Administradora'}</small></span>{candidateId === profile.id && <Check size={16} />}</button>; })}
+              </div>}
+            </div>
           </div>
         </header>
         {demo && (
