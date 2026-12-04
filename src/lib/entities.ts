@@ -348,6 +348,7 @@ export const entities: Record<string, Entity> = {
       { key: 'guest_emails', label: 'Convidados (e-mails, separados por vírgula)' },
       { key: 'guests_confirmed', label: 'Convites autorizados', type: 'checkbox' },
       { key: 'google_meet_url', label: 'Link do Google Meet', type: 'url' },
+      { key: 'guest_statuses', label: 'Status dos convidados', type: 'textarea', readonly: true },
       s('status', 'Situação', ['Agendado', 'Compareceu', 'Ausente', 'Cancelado']),
       notes,
     ],

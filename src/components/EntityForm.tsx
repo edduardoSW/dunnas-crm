@@ -133,6 +133,7 @@ export function EntityForm({
                   <textarea
                     rows={4}
                     required={f.required}
+                    readOnly={f.readonly}
                     value={values[f.key] ?? ''}
                     onChange={(e) => setValues((v) => ({ ...v, [f.key]: e.target.value }))}
                   />
@@ -148,6 +149,7 @@ export function EntityForm({
                     required={f.required}
                     min={table === 'settings' && f.key === 'value' ? 0 : f.type === 'number' ? 0 : undefined}
                     step={table === 'settings' && f.key === 'value' ? 1 : f.type === 'number' ? 'any' : undefined}
+                    readOnly={f.readonly}
                     value={values[f.key] ?? ''}
                     onChange={(e) => setValues((v) => ({ ...v, [f.key]: e.target.value }))}
                   />

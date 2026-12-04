@@ -24,6 +24,7 @@ export type Field = {
   options?: string[];
   ref?: string;
   hint?: string;
+  readonly?: boolean;
 };
 export type Entity = {
   table: string;
