@@ -36,12 +36,12 @@ export async function authenticate(req: Request, allowAnonymous = false) {
     global: { headers: { Authorization: auth } },
     auth: { persistSession: false, autoRefreshToken: false },
   });
-  if (allowAnonymous && user?.is_anonymous) return { client, user, profile: null };
   const {
     data: { user },
     error,
   } = await client.auth.getUser();
   if (error || !user) throw new Error('Não autorizado');
+  if (allowAnonymous && user.is_anonymous) return { client, user, profile: null };
   const { data: profile } = await client
     .from('profiles')
     .select('id,role,active')
