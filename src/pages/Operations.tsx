@@ -21,6 +21,7 @@ import { EntityForm } from '../components/EntityForm';
 import { EntityTable, Badge, Empty } from '../components/EntityTable';
 import { Composer } from '../components/MessageComposer';
 import { supabase } from '../services/supabase';
+import { AcquisitionIntelligence } from '../components/AcquisitionIntelligence';
 export function Projects({ onOpen }: { onOpen: (t: string, id: string) => void }) {
   const { db } = useCRM();
   const [view, setView] = useState('grid'),
@@ -339,6 +340,7 @@ export function Campaigns({ onOpen }: { onOpen: (t: string, id: string) => void 
           contados separadamente. “—” indica dados insuficientes.
         </p>
       </section>
+      <AcquisitionIntelligence />
       <section className="panel link-builder">
         <div className="panel-heading">
           <div>

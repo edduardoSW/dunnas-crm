@@ -42,3 +42,13 @@ Atualizado em 03/12/2026.
 - JWT obrigatório confirmado para as quatro funções privadas; intake e WhatsApp permanecem públicos apenas nos endpoints próprios, com verificação de chave/assinatura HMAC.
 - Secret `GEMINI_API_KEY` presente no projeto remoto sem exposição do valor; modelos e limites Gemini configurados.
 - `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` configurados no `.env` local; `VITE_ENABLE_DEMO=false`.
+
+## Inteligência de aquisição — 03/12/2026
+
+- Migration `202612030004_acquisition_intelligence.sql` aplicada no Supabase remoto.
+- Criadas estruturas para integrações oficiais de marketing, snapshots de métricas e cache de análises estratégicas.
+- RPC `acquisition_snapshot` consolida leads, qualificados, contratos e receita por canal no backend.
+- Edge Function autenticada `commercial-insights` publicada; usa cache por período/hash, Gemini sob demanda e metadados reais de tokens.
+- `demo-ai` publicado com análise estratégica real, cache, limite por visitante e resposta JSON do Gemini.
+- Painel de inteligência adicionado em Campanhas e Origens; não dispara IA no carregamento.
+- Integrações oficiais Instagram/Meta Ads/GA4/Search Console/Google Ads preparadas, aguardando credenciais e autorizações externas.
