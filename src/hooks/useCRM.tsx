@@ -6,6 +6,7 @@ import { validateRecord, normalizePhone } from '../lib/rules';
 import { demoProfile, loadDemo, demoSeed, selectedDemoProfile, DEMO_PROFILE_KEY } from '../services/demo';
 import { fetchDatabase, removeRecord, saveRecord } from '../services/repository';
 import { supabase, demoAllowed } from '../services/supabase';
+import { calendarCall } from '../services/calendar';
 const empty = () => Object.fromEntries(tables.map((t) => [t, []])) as Database;
 function demoScope(db: Database, profile: Profile | null) {
   if (!profile || profile.role === 'admin') return db;
@@ -145,6 +146,10 @@ export function CRMProvider({ children }: { children: ReactNode }) {
   async function save(table: string, input: Partial<RecordRow>) {
     const old = db[table].find((r) => r.id === input.id);
     const row = { ...old, ...input };
+    const oldCalendarEvent = (old as (RecordRow & { google_event_id?: string }) | undefined)?.google_event_id;
+    if (demo && table === 'appointments' && oldCalendarEvent && (old?.start_at !== row.start_at || old?.end_at !== row.end_at)) {
+      await calendarCall({ action: 'demo_update', id: oldCalendarEvent, start_at: row.start_at, end_at: row.end_at });
+    }
     if (table === 'customers') {
       row.phone = normalizePhone(row.phone);
       if (row.whatsapp) row.whatsapp = normalizePhone(row.whatsapp);
@@ -209,6 +214,8 @@ export function CRMProvider({ children }: { children: ReactNode }) {
     return saved;
   }
   async function remove(table: string, id: string) {
+    const existing = db[table].find((r) => r.id === id) as (RecordRow & { google_event_id?: string }) | undefined;
+    if (demo && table === 'appointments' && existing?.google_event_id) await calendarCall({ action: 'demo_cancel', id: existing.google_event_id });
     if (!demo) {
       await removeRecord(table, id);
       await refresh();
