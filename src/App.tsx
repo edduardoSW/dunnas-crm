@@ -78,7 +78,6 @@ const groups = [
     items: [
       { id: 'campaigns', label: 'Campanhas e origens', icon: Megaphone },
       { id: 'financial', label: 'Financeiro', icon: ChartNoAxesCombined },
-      { id: 'partners', label: 'Arquitetos parceiros', icon: Users },
       { id: 'reports', label: 'Relatórios', icon: ChartNoAxesCombined },
     ],
   },
@@ -91,7 +90,7 @@ const groups = [
     ],
   },
 ];
-const adminPages = ['campaigns', 'reports', 'settings', 'profiles','financial','partners','business'];
+const adminPages = ['campaigns', 'reports', 'settings', 'profiles','financial','business'];
 export default function App() {
   const { db, profile, demo, loading, error, refresh, signOut, save, resetDemo, switchDemoProfile } = useCRM();
   const [page, setPage] = useState('overview'),
@@ -330,7 +329,7 @@ export default function App() {
             ) : (
               <FollowUps onOpen={open} />
             )
-          ) : actualPage === 'inbox' ? (<ConversationCenter onOpen={open} />) : actualPage === 'financial' ? (<Financial onOpen={open}/>) : ['operations','catalog','partners','business'].includes(actualPage) ? (<BusinessHub key={actualPage} module={actualPage} onOpen={open}/>) : actualPage === 'reports' ? (
+          ) : actualPage === 'inbox' ? (<ConversationCenter onOpen={open} />) : actualPage === 'financial' ? (<Financial onOpen={open}/>) : ['operations','catalog','business'].includes(actualPage) ? (<BusinessHub key={actualPage} module={actualPage} onOpen={open}/>) : actualPage === 'reports' ? (
             <Dashboard report onOpen={open} navigate={navigate} />
           ) : actualPage === 'deals' ? (
             <Pipeline onOpen={open} />

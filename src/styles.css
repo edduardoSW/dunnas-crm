@@ -1894,6 +1894,32 @@ tbody tr:hover {
   color: #9cab89;
   padding: 18px 24px;
 }
+.acquisition-intelligence { padding: 24px; overflow: hidden; }
+.intelligence-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; }
+.intelligence-heading h2 { margin: 5px 0 6px; }
+.intelligence-heading p { max-width: 680px; margin: 0; color: var(--muted); }
+.intelligence-tabs { display: flex; gap: 6px; overflow-x: auto; border-bottom: 1px solid var(--border); margin: 22px -24px 20px; padding: 0 24px; }
+.intelligence-tabs button { white-space: nowrap; padding: 11px 12px; color: var(--muted); border-bottom: 2px solid transparent; }
+.intelligence-tabs button:hover, .intelligence-tabs button.active { color: var(--accent); border-bottom-color: var(--accent); }
+.intelligence-period { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 18px; }
+.intelligence-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.intelligence-cards article { min-width: 0; display: grid; gap: 6px; padding: 15px; border: 1px solid var(--border); border-radius: 12px; background: #fbfcf8; }
+.intelligence-cards svg { color: var(--accent); }
+.intelligence-cards small, .intelligence-cards span { color: var(--muted); font-size: .75rem; }
+.intelligence-cards strong { color: var(--text); font-size: 1.35rem; }
+.intelligence-source-panel { min-height: 150px; padding: 18px; border: 1px solid var(--border); border-radius: 12px; background: #fbfcf8; }
+.source-panel-title { display: flex; align-items: center; gap: 12px; }
+.source-panel-title svg { color: var(--accent); }
+.source-panel-title h3 { margin: 0 0 4px; }
+.source-panel-title p { margin: 0; color: var(--muted); font-size: .78rem; overflow-wrap: anywhere; }
+.intelligence-empty { display: grid; gap: 6px; padding: 20px 0; color: var(--muted); }
+.intelligence-empty strong { color: var(--text); }
+.intelligence-analysis { margin-top: 18px; }
+.intelligence-sources { display: grid; gap: 5px; margin-top: 14px; font-size: .78rem; }
+.intelligence-sources a { overflow-wrap: anywhere; }
+.intelligence-footer { margin-top: 17px; color: var(--muted); font-size: .72rem; }
+@media (max-width: 800px) { .intelligence-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } .intelligence-period { grid-template-columns: 1fr; } }
+@media (max-width: 560px) { .acquisition-intelligence { padding: 16px; } .intelligence-heading { display: grid; } .intelligence-tabs { margin-left: -16px; margin-right: -16px; padding-left: 16px; padding-right: 16px; } .intelligence-cards { grid-template-columns: 1fr 1fr; } }
 .link-builder {
   padding: 0 24px 22px;
 }

@@ -7,6 +7,8 @@ import { today, day } from '../lib/utils';
 import { suggestSlots, type Busy } from '../lib/scheduling';
 import { whatsappLink } from '../lib/rules';
 
+const CALENDAR_CONNECT_PENDING = 'dunnas-calendar-connect-pending';
+
 export async function calendarCall(body: Record<string, unknown>) {
   if (!supabase) throw new Error('Configure o Supabase.');
   const { data, error } = await supabase.functions.invoke('google-calendar', { body });
@@ -19,12 +21,19 @@ export function CalendarIntegration() {
   const [state, setState] = useState<{ configured?: boolean; connected?: boolean; last_sync?: string; last_error?: string; calendar_id?: string }>({});
   const [calendars, setCalendars] = useState<{ id: string; name: string }[]>([]), [busy, setBusy] = useState(false), [error, setError] = useState('');
   const status = async () => { if (demo) { setState({ configured: true, connected: false }); return; } try { setState(await calendarCall({ action: 'status' })); setError(''); } catch (e) { setError((e as Error).message); } };
-  useEffect(() => { void status(); }, [demo]);
+  useEffect(() => {
+    void status();
+    if (!demo && localStorage.getItem(CALENDAR_CONNECT_PENDING) === '1') {
+      localStorage.removeItem(CALENDAR_CONNECT_PENDING);
+      void act('connect');
+    }
+  }, [demo]);
   const act = async (action: string, extra: Record<string, unknown> = {}) => { setBusy(true); try {
     if (action === 'connect' && demo) {
       if (!supabase) throw new Error('Supabase não configurado.');
+      localStorage.setItem(CALENDAR_CONNECT_PENDING, '1');
       const { error: authError } = await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: window.location.origin, scopes: 'https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/calendar.calendarlist.readonly https://www.googleapis.com/auth/calendar.freebusy', queryParams: { access_type: 'offline', prompt: 'consent' } } });
-      if (authError) throw authError; return;
+      if (authError) { localStorage.removeItem(CALENDAR_CONNECT_PENDING); throw authError; } return;
     }
     const result = await calendarCall({ action, ...extra }); if (result.url) window.location.assign(result.url); if (result.calendars) setCalendars(result.calendars); if (result.problems?.length) toast.error(result.problems.join('\n')); if (action === 'sync') { toast.success(`${result.processed} compromissos processados.`); await refresh(); } await status();
   } catch (e) { toast.error((e as Error).message); } finally { setBusy(false); } };
