@@ -161,7 +161,7 @@ export function RecordDetail({
         title={row.name || e.title}
         description={e.description}
       >
-        <div className="detail-actions">{table==='quotes'&&<Button onClick={()=>setCalculating(true)}>Calcular / nova vers?o / PDF</Button>}
+        <div className="detail-actions">{table==='quotes'&&<Button onClick={()=>setCalculating(true)}>Editar proposta / gerar PDF</Button>}
           {e.fields.length > 0 && (!e.admin || profile?.role === 'admin') && (
             <Button variant="outline" size="sm" onClick={() => setEditing(true)}>
               <Pencil size={15} />

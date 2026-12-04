@@ -1,9 +1,10 @@
 import type { Database, RecordRow } from '../types';
 import { tables, stages, sources, losses } from '../lib/entities';
 import { today } from '../lib/utils';
+export const DEMO_DATA_VERSION = 3;
 export const demoProfile = {
   id: '00000000-0000-4000-8000-000000000001',
-  name: 'Marina Costa',
+  name: 'Maria Julia',
   role: 'admin' as const,
   active: true,
 };
@@ -48,10 +49,9 @@ export function demoSeed(): Database {
   db.business_profile = [make({ name: 'Dunnas Planejados · Demonstração', tax_id: '00.000.000/0000-00', address: 'Endereço comercial demonstrativo', phone: '5581999000000', email: 'comercial@demo.dunnas.local', warranty_terms: 'Condições demonstrativas. Substituir pelos termos oficiais.', default_warranty_years: 5, ai_daily_limit: 50 })];
   db.ai_usage = [make({ user_id: demoProfile.id, day: today(), count: 4 })];
   db.ai_generations = [make({ name: 'Briefing demonstrativo', user_id: demoProfile.id, customer_id: firstCustomer?.id, content: 'Rascunho gerado para demonstração. Requer revisão humana.', model: 'gemini-3.5-flash-lite', request_status: 'success', input_tokens: 320, output_tokens: 180 })];
-  db.profiles = [
-    make(demoProfile),
-    make({ name: 'Rafael Almeida', role: 'attendant', active: true }),
-  ];
+  const mariaEduarda = make({ name: 'Maria Eduarda', role: 'admin', active: true });
+  const marcos = make({ name: 'Marcos', role: 'attendant', active: true });
+  db.profiles = [make(demoProfile), mariaEduarda, marcos];
   db.pipeline_stages = stages.map((name, i) =>
     make({ name, position: i, kind: i === 7 ? 'won' : i === 8 ? 'lost' : 'open' }),
   );
@@ -79,30 +79,19 @@ export function demoSeed(): Database {
       utm_campaign: 'seu_novo_lar',
     }),
   ];
-  const names = [
-    'Ana Beatriz Martins',
-    'Ricardo e Mariana Lopes',
-    'Fernanda Oliveira',
-    'Gustavo Nascimento',
-    'Camila e Pedro Souza',
-    'Luciana Ribeiro',
-    'Bruno Carvalho',
-    'Helena Santos',
-    'João Mendes',
-    'Patrícia Lima',
-    'Eduardo Costa',
-    'Isabela Rocha',
-  ];
+  const names = ['Beatriz Almeida', 'Rafael e Mariana Lopes', 'Fernanda Oliveira', 'Gustavo Nascimento', 'Camila e Pedro Souza', 'Luciana Ribeiro', 'Bruno Carvalho', 'Helena Santos', 'João Mendes', 'Patrícia Lima', 'Eduardo Costa', 'Isabela Rocha'];
   names.forEach((name, i) => {
     const customer = make(
       {
         name,
-        phone: `558199990${String(i).padStart(4, '0')}`,
+        phone: `552799990${String(i).padStart(4, '0')}`,
         email: `cliente${i + 1}@example.com`,
-        city: ['Recife', 'Olinda', 'Jaboatão dos Guararapes'][i % 3],
+        city: ['Vila Velha', 'Vitória', 'Cariacica', 'Serra'][i % 4],
+        neighborhood: ['Praia da Costa', 'Jardim da Penha', 'Jardim América', 'Manguinhos'][i % 4],
+        address: `${['Rua João da Cruz', 'Avenida Nossa Senhora da Penha', 'Rua Expedicionário', 'Avenida Central'][i % 4]}, ${120 + i}`,
         source: sources[i % 5],
         campaign_id: i % 2 === 0 ? db.campaigns[i % 2].id : null,
-        responsible_id: demoProfile.id,
+        responsible_id: [demoProfile.id, mariaEduarda.id, marcos.id][i % 3],
         interests: i % 2 ? 'Cozinha, Área gourmet' : 'Quarto, Closet',
         investment_min: 18000,
         investment_max: 60000,
@@ -132,7 +121,7 @@ export function demoSeed(): Database {
         status: ['Em elaboração', 'Aguardando planta', 'Aguardando aprovação', 'Aprovado'][i % 4],
         area: 65 + i * 9,
         estimated_value: 22000 + i * 3500,
-        responsible_id: demoProfile.id,
+        responsible_id: [demoProfile.id, mariaEduarda.id, marcos.id][i % 3],
         due_date: ago(-7 - i).slice(0, 10),
         start_date: ago(i * 6 + 2).slice(0, 10),
       },
@@ -165,7 +154,7 @@ export function demoSeed(): Database {
         confirmation: 'Preliminar',
         type: 'Parede',
         measured_at: today(),
-        responsible_id: demoProfile.id,
+        responsible_id: [demoProfile.id, mariaEduarda.id, marcos.id][i % 3],
       }),
     );
     const si = [0, 1, 3, 4, 4, 5, 6, 6, 7, 7, 7, 8][i];
@@ -177,7 +166,7 @@ export function demoSeed(): Database {
           project_id: project.id,
           stage_id: db.pipeline_stages[si].id,
           value: project.estimated_value,
-          responsible_id: demoProfile.id,
+          responsible_id: [demoProfile.id, mariaEduarda.id, marcos.id][i % 3],
           interests: customer.interests,
           last_contact: ago(i % 6).slice(0, 10),
           next_activity: 'Apresentar proposta de ambientes',
@@ -221,7 +210,7 @@ export function demoSeed(): Database {
           priority: i < 2 ? 'Alta' : 'Normal',
           due_date: ago(i < 2 ? 1 : -i + 2).slice(0, 10),
           status: 'Pendente',
-          responsible_id: demoProfile.id,
+          responsible_id: [demoProfile.id, mariaEduarda.id, marcos.id][i % 3],
         }),
       );
     if (i < 3)
@@ -275,12 +264,25 @@ export function demoSeed(): Database {
         'Olá, {nome}! Gostaria de saber se conseguiu avaliar a proposta. Estou à disposição para conversar sobre os detalhes do seu projeto.',
     }),
   ];
-  const conversation = make({ customer_id: firstCustomer?.id, channel: 'WhatsApp', external_id: 'demo-wa-001', status: 'pending', assigned_to: demoProfile.id, last_message_at: new Date().toISOString(), last_message_preview: 'Gostaria de entender o próximo passo do projeto.' });
-  db.conversations = [conversation];
-  db.messages = [
-    make({ conversation_id: conversation.id, direction: 'inbound', body: 'Olá! Gostaria de entender o próximo passo do projeto.', sent_at: new Date(Date.now() - 3600000).toISOString() }),
-    make({ conversation_id: conversation.id, direction: 'outbound', body: 'Olá! Vou revisar o seu projeto e já te retorno com as próximas opções.', author_id: demoProfile.id, sent_at: new Date(Date.now() - 1800000).toISOString() }),
-  ];
+  const conversationScenarios = [
+    ['Primeiro contato', 'Olá! Vi o trabalho da Dunnas e gostaria de conhecer as opções para minha cozinha.', 'pending'],
+    ['Solicitação de orçamento', 'Podem preparar um orçamento para cozinha e lavanderia?', 'pending'],
+    ['Cliente com planta pronta', 'Já tenho a planta do apartamento. Posso enviar para vocês?', 'open'],
+    ['Aguardando projeto arquitetônico', 'O arquiteto ainda não liberou a planta final. Aviso assim que receber.', 'pending'],
+    ['Aguardando conclusão da obra', 'A obra está na fase de revestimentos. Podemos alinhar a medição depois?', 'open'],
+    ['Solicitação de visita técnica', 'Gostaria de agendar uma visita técnica para confirmar as medidas.', 'pending'],
+    ['Agendamento de medição', 'A medição ficou confirmada para quinta-feira à tarde?', 'open'],
+    ['Materiais e acabamentos', 'Qual acabamento amadeirado vocês recomendam para uma cozinha clara?', 'pending'],
+    ['Condição de pagamento', 'Existe possibilidade de dividir a entrada em duas etapas?', 'open'],
+    ['Acompanhamento de orçamento', 'Conseguiram verificar se a proposta enviada ainda está válida?', 'pending'],
+    ['Cliente sem retorno', 'Vou organizar as informações e retorno com uma decisão na próxima semana.', 'pending'],
+    ['Contrato fechado', 'Perfeito, vamos seguir com a contratação. Qual é o próximo passo?', 'closed'],
+  ] as const;
+  db.conversations = conversationScenarios.map(([label, message, status], i) => make({ customer_id: db.customers[i]?.id, channel: 'WhatsApp', external_id: `demo-wa-${String(i + 1).padStart(3, '0')}`, status, assigned_to: [demoProfile.id, mariaEduarda.id, marcos.id][i % 3], label, last_message_at: new Date(Date.now() - i * 3600000).toISOString(), last_message_preview: message }));
+  db.messages = db.conversations.flatMap((conversation, i) => [
+    make({ conversation_id: conversation.id, direction: 'inbound', body: conversation.last_message_preview, sent_at: new Date(Date.now() - (i + 2) * 3600000).toISOString() }),
+    make({ conversation_id: conversation.id, direction: 'outbound', body: i === 11 ? 'Que alegria! Vamos revisar o contrato e combinar a próxima etapa.' : 'Obrigada pela mensagem. Vou revisar seu contexto e retorno com os próximos passos.', author_id: conversation.assigned_to, sent_at: new Date(Date.now() - (i + 1) * 3600000).toISOString() }),
+  ]);
   db.settings = [
     make({ name: 'follow_up_days', value: '5' }),
     make({ name: 'quote_expiry_days', value: '3' }),
@@ -291,9 +293,28 @@ export function demoSeed(): Database {
 export function loadDemo(): Database {
   try {
     const saved = localStorage.getItem('dunnas-demo-v2');
-    if (saved) return { ...Object.fromEntries(tables.map((t) => [t, []])), ...JSON.parse(saved) };
+    const version = Number(localStorage.getItem('dunnas-demo-version') || 0);
+    if (saved && version >= DEMO_DATA_VERSION) return { ...Object.fromEntries(tables.map((t) => [t, []])), ...JSON.parse(saved) };
+    if (saved) {
+      const previous = JSON.parse(saved) as Database;
+      const fresh = demoSeed();
+      const legacyCustomerIds = new Set((previous.customers || []).filter((row) => /^cliente\d+@example\.com$/.test(String(row.email || ''))).map((row) => row.id));
+      for (const table of tables) {
+        const existing = fresh[table] || [];
+        const preserved = (previous[table] || []).filter((row) => {
+          if (table === 'profiles') return !['Marina Costa', 'Rafael Almeida'].includes(String(row.name));
+          if (/^cliente\d+@example\.com$/.test(String(row.email || ''))) return false;
+          return !['customer_id', 'lead_id'].some((key) => legacyCustomerIds.has(String(row[key] || '')));
+        }).filter((row) => !existing.some((current) => current.name && row.name && current.name === row.name));
+        fresh[table] = [...existing, ...preserved];
+      }
+      localStorage.setItem('dunnas-demo-version', String(DEMO_DATA_VERSION));
+      return fresh;
+    }
   } catch {
     /* recover invalid demo only */
   }
-  return demoSeed();
+  const fresh = demoSeed();
+  try { localStorage.setItem('dunnas-demo-version', String(DEMO_DATA_VERSION)); } catch { /* storage unavailable */ }
+  return fresh;
 }

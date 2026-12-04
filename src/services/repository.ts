@@ -1,4 +1,5 @@
 import { supabase } from './supabase';
+import { invokeDemoAI } from './ai';
 import { entities, tables } from '../lib/entities';
 import { validateUpload } from '../lib/rules';
 import type { Database, RecordRow } from '../types';
@@ -82,6 +83,11 @@ export async function signedFile(path: string) {
   return data.signedUrl;
 }
 export async function generateAI(customerId: string, intent: string) {
+  if (!supabase) {
+    const action = /orçamento|proposta/i.test(intent) ? 'proposal' : /resumir|briefing/i.test(intent) ? 'summary' : /próxim|acompan|reativar|pós/i.test(intent) ? 'followup' : 'briefing';
+    const data = await invokeDemoAI({ action, customer_id: customerId, intent });
+    return data.content;
+  }
   const { data, error } = await supabase!.functions.invoke('commercial-assistant', {
     body: { customer_id: customerId, intent },
   });

@@ -7,7 +7,7 @@ vi.mock('../services/supabase',()=>({supabase:null,demoAllowed:true}));
 vi.mock('recharts',()=>({ResponsiveContainer:()=>null,AreaChart:()=>null,Area:()=>null,XAxis:()=>null,YAxis:()=>null,CartesianGrid:()=>null,Tooltip:()=>null,BarChart:()=>null,Bar:()=>null,Cell:()=>null}));
 beforeEach(()=>{vi.stubGlobal("ResizeObserver",class { observe(){} disconnect(){} unobserve(){} });localStorage.clear();window.scrollTo=vi.fn();});
 afterEach(cleanup);
-async function demo(){render(<CRMProvider><App/></CRMProvider>);await screen.findByRole('heading',{name:'Olá, Marina.'});}
+async function demo(){render(<CRMProvider><App/></CRMProvider>);await screen.findByRole('heading',{name:'Olá, Maria.'});}
 function stored(){return JSON.parse(localStorage.getItem('dunnas-demo-v2')!);}
 describe('fluxos da interface',()=>{
  it('cadastra cliente, persiste e encontra pela busca',async()=>{await demo();fireEvent.click(screen.getByRole('button',{name:'Novo cliente'}));const dialog=screen.getByRole('dialog');fireEvent.change(within(dialog).getByLabelText(/Nome completo/),{target:{value:'Cliente de homologação'}});fireEvent.change(within(dialog).getByLabelText(/Telefone/),{target:{value:'81988887777'}});fireEvent.click(within(dialog).getByRole('button',{name:'Salvar cliente'}));await waitFor(()=>expect(stored().customers.some((c:any)=>c.name==='Cliente de homologação'&&c.phone==='5581988887777')).toBe(true));fireEvent.click(screen.getByRole('button',{name:'Clientes'}));fireEvent.change(screen.getByLabelText('Buscar em Clientes'),{target:{value:'homologação'}});expect(screen.getByRole('button',{name:'Cliente de homologação'})).toBeTruthy();});

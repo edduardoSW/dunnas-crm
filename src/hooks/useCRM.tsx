@@ -208,6 +208,7 @@ export function CRMProvider({ children }: { children: ReactNode }) {
         },
         resetDemo: () => {
           const fresh = demoSeed();
+          try { localStorage.setItem('dunnas-demo-version', '3'); } catch { /* storage unavailable */ }
           setDb(fresh);
           setProfile(demoProfile);
           setDemo(true);

@@ -54,7 +54,7 @@ export function EntityForm({
             ? !!v
             : v === '' || v == null
               ? null
-              : f.type === 'number'
+              : (table === 'settings' && f.key === 'value' && values.name !== 'brand_logo_url') || f.type === 'number'
                 ? Number(v)
                 : f.type === 'datetime-local'
                   ? dateTime(v)
@@ -93,7 +93,7 @@ export function EntityForm({
             return (
               <label className={f.type === 'textarea' ? 'field full' : 'field'} key={f.key}>
                 <span>
-                  {f.label}
+                  {table === 'settings' && f.key === 'value' && values.name !== 'brand_logo_url' ? 'Prazo (dias)' : f.label}
                   {f.required && <span className="required"> *</span>}
                 </span>
                 {f.type === 'select' ? (
@@ -139,10 +139,10 @@ export function EntityForm({
                   />
                 ) : (
                   <input
-                    type={f.type || 'text'}
+                    type={table === 'settings' && f.key === 'value' && values.name !== 'brand_logo_url' ? 'number' : (f.type || 'text')}
                     required={f.required}
-                    min={f.type === 'number' ? 0 : undefined}
-                    step={f.type === 'number' ? 'any' : undefined}
+                    min={table === 'settings' && f.key === 'value' ? 0 : f.type === 'number' ? 0 : undefined}
+                    step={table === 'settings' && f.key === 'value' ? 1 : f.type === 'number' ? 'any' : undefined}
                     value={values[f.key] ?? ''}
                     onChange={(e) => setValues((v) => ({ ...v, [f.key]: e.target.value }))}
                   />

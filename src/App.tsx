@@ -253,7 +253,7 @@ export default function App() {
             >
               <Menu size={21} />
             </button>
-            <span>Workspace</span>
+            <span>Dunnas</span>
             <ChevronRight size={13} />
             <strong>{title}</strong>
           </div>
@@ -341,7 +341,7 @@ export default function App() {
                   administrador deve ativá-lo e definir o perfil.
                 </div>
               )}
-              {actualPage==='quotes'&&<Button onClick={()=>setCalculator(true)}>Calcular nova proposta</Button>}<EntityTable key={actualPage} table={actualPage} onOpen={open} />
+              {actualPage==='quotes'&&<Button onClick={()=>setCalculator(true)}>Nova proposta</Button>}<EntityTable key={actualPage} table={actualPage} onOpen={open} />
             </>
           )}
           <footer className="app-footer">
