@@ -82,10 +82,10 @@ export async function signedFile(path: string) {
   if (error) throw new Error(error.message);
   return data.signedUrl;
 }
-export async function generateAI(customerId: string, intent: string) {
+export async function generateAI(customerId: string, intent: string, context?: Record<string, unknown>) {
   if (!supabase) {
     const action = /orçamento|proposta/i.test(intent) ? 'proposal' : /resumir|briefing/i.test(intent) ? 'summary' : /próxim|acompan|reativar|pós/i.test(intent) ? 'followup' : 'briefing';
-    const data = await invokeDemoAI({ action, customer_id: customerId, intent });
+    const data = await invokeDemoAI({ action, customer_id: customerId, intent, context });
     return data.content;
   }
   const { data, error } = await supabase!.functions.invoke('commercial-assistant', {
