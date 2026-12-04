@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { entities } from '../lib/entities';
@@ -38,6 +38,11 @@ export function EntityForm({
         v[f.key] = new Date(new Date(v[f.key]).getTime() - 3 * 3600000).toISOString().slice(0, 16);
     return v;
   });
+  useEffect(() => {
+    if (table !== 'appointments' || values.guest_emails || !values.customer_id) return;
+    const email = db.customers.find((customer) => customer.id === values.customer_id)?.email;
+    if (email) setValues((current) => ({ ...current, guest_emails: email }));
+  }, [table, values.customer_id, values.guest_emails, db.customers]);
   const [busy, setBusy] = useState(false),
     [additional, setAdditional] = useState(false),
     [error, setError] = useState('');

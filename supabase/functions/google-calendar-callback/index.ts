@@ -20,7 +20,9 @@ Deno.serve(async (req: Request) => {
     if (!response.ok) throw new Error('Não foi possível trocar o código OAuth.');
     const tokens = await response.json();
     if (!tokens.refresh_token) throw new Error('O Google não retornou refresh token. Autorize novamente.');
-    const stored = await db.from('calendar_connections').upsert({ user_id: saved.data.user_id, tokens_encrypted: await seal(JSON.stringify({ ...tokens, expires_at: Date.now() + tokens.expires_in * 1000 })), last_error: null });
+    let google_email = null, google_name = null;
+    try { const identity = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', { headers: { Authorization: `Bearer ${tokens.access_token}` }, signal: AbortSignal.timeout(10000) }); if (identity.ok) { const data = await identity.json(); google_email = data.email || null; google_name = data.name || null; } } catch { /* identity is optional */ }
+    const stored = await db.from('calendar_connections').upsert({ user_id: saved.data.user_id, tokens_encrypted: await seal(JSON.stringify({ ...tokens, expires_at: Date.now() + tokens.expires_in * 1000 })), google_email, google_name, last_error: null });
     if (stored.error) throw stored.error;
     return Response.redirect(`${appUrl.replace(/\/$/, '')}/?calendar=connected`, 302);
   } catch (e) {
