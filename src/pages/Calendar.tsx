@@ -1,132 +1,38 @@
-import {CalendarIntegration,VisitSuggestions} from '../components/CalendarIntegration';
-import { useState } from 'react';
-import { ChevronLeft, ChevronRight, Plus, CalendarDays } from 'lucide-react';
+import { CalendarIntegration, VisitSuggestions } from '../components/CalendarIntegration';
+import { useEffect, useState } from 'react';
+import { ChevronLeft, ChevronRight, Plus, CalendarDays, ExternalLink } from 'lucide-react';
+import { toast } from 'sonner';
 import { useCRM } from '../hooks/useCRM';
 import { today } from '../lib/utils';
 import { Button } from '../components/ui/button';
 import { EntityForm } from '../components/EntityForm';
 import { EntityTable } from '../components/EntityTable';
+import { calendarCall, ensureCalendarSession } from '../services/calendar';
+
+type GoogleEvent = { id: string; summary?: string; description?: string; location?: string; status?: string; start?: { date?: string; dateTime?: string }; end?: { date?: string; dateTime?: string }; hangoutLink?: string; attendees?: { email?: string; responseStatus?: string }[] };
+type EventDraft = { id?: string; summary: string; description: string; location: string; all_day: boolean; start_at: string; end_at: string; start_date: string; end_date: string; guest_emails: string; guests_confirmed: boolean; use_meet: boolean; reminder_minutes: string };
+const dateKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const eventDate = (event: GoogleEvent) => event.start?.date || new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Sao_Paulo' }).format(new Date(event.start?.dateTime || ''));
+const eventTime = (event: GoogleEvent) => event.start?.date ? 'Dia inteiro' : new Date(event.start?.dateTime || '').toLocaleTimeString('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit' });
+const localInput = (value?: string) => value ? new Date(value).toLocaleString('sv-SE', { timeZone: 'America/Sao_Paulo' }).replace(' ', 'T').slice(0, 16) : '';
+const initialDraft = (date?: string): EventDraft => ({ summary: '', description: '', location: '', all_day: false, start_at: `${date || today()}T09:00`, end_at: `${date || today()}T10:00`, start_date: date || today(), end_date: date || today(), guest_emails: '', guests_confirmed: false, use_meet: false, reminder_minutes: '30' });
+
+function GoogleEventForm({ initial, onClose, onSaved }: { initial?: Partial<EventDraft>; onClose: () => void; onSaved: () => void }) {
+  const [values, setValues] = useState<EventDraft>({ ...initialDraft(), ...initial }), [busy, setBusy] = useState(false);
+  const set = (key: keyof EventDraft, value: string | boolean) => setValues((current) => ({ ...current, [key]: value }));
+  async function submit(e: React.FormEvent) { e.preventDefault(); setBusy(true); try { const event = { ...values, start_at: values.all_day ? undefined : new Date(values.start_at).toISOString(), end_at: values.all_day ? undefined : new Date(values.end_at).toISOString(), start_date: values.all_day ? values.start_date : undefined, end_date: values.all_day ? values.end_date : undefined }; const result = await calendarCall({ action: values.id ? 'event_update' : 'event_create', event }); if (result.google_meet_url) toast.success('Evento salvo com Google Meet real.'); else toast.success('Evento salvo no Google Calendar.'); onSaved(); onClose(); } catch (error) { toast.error((error as Error).message); } finally { setBusy(false); } }
+  async function remove() { if (!values.id || !window.confirm('Excluir este evento também do Google Calendar?')) return; setBusy(true); try { await calendarCall({ action: 'event_delete', id: values.id }); toast.success('Evento excluído.'); onSaved(); onClose(); } catch (error) { toast.error((error as Error).message); } finally { setBusy(false); } }
+  return <div className="modal-backdrop"><div className="modal-card"><div className="panel-heading"><div><span className="eyebrow">GOOGLE CALENDAR</span><h2>{values.id ? 'Editar evento' : 'Novo evento'}</h2></div><Button variant="ghost" onClick={onClose}>Fechar</Button></div><form onSubmit={submit}><div className="form-grid"><label className="field full"><span>Título</span><input required value={values.summary} onChange={(e) => set('summary', e.target.value)} /></label><label className="field full"><span>Descrição</span><textarea rows={3} value={values.description} onChange={(e) => set('description', e.target.value)} /></label><label className="field"><span>Local</span><input value={values.location} onChange={(e) => set('location', e.target.value)} /></label><label className="check-field"><input type="checkbox" checked={values.all_day} onChange={(e) => set('all_day', e.target.checked)} /> Compromisso de dia inteiro</label>{values.all_day ? <><label className="field"><span>Data inicial</span><input type="date" value={values.start_date} onChange={(e) => set('start_date', e.target.value)} /></label><label className="field"><span>Data final</span><input type="date" value={values.end_date} onChange={(e) => set('end_date', e.target.value)} /></label></> : <><label className="field"><span>Início</span><input required type="datetime-local" value={values.start_at} onChange={(e) => set('start_at', e.target.value)} /></label><label className="field"><span>Término</span><input required type="datetime-local" value={values.end_at} onChange={(e) => set('end_at', e.target.value)} /></label></>}<label className="field full"><span>Convidados (e-mails separados por vírgula)</span><input type="email" multiple value={values.guest_emails} onChange={(e) => set('guest_emails', e.target.value)} /></label>{values.guest_emails && <label className="check-field full"><input type="checkbox" checked={values.guests_confirmed} onChange={(e) => set('guests_confirmed', e.target.checked)} /> Confirmo o envio dos convites pelo Google Calendar.</label>}<label className="check-field"><input type="checkbox" checked={values.use_meet} onChange={(e) => set('use_meet', e.target.checked)} /> Gerar Google Meet</label><label className="field"><span>Lembrete (minutos)</span><input type="number" min="0" step="5" value={values.reminder_minutes} onChange={(e) => set('reminder_minutes', e.target.value)} /></label></div><div className="dialog-footer"><Button type="button" variant="outline" onClick={onClose} disabled={busy}>Cancelar</Button>{values.id && <Button type="button" variant="destructive" onClick={remove} disabled={busy}>Excluir</Button>}<Button type="submit" disabled={busy}>{busy ? 'Salvando…' : 'Salvar no Google Calendar'}</Button></div></form></div></div>;
+}
+
 export function Calendar({ onOpen }: { onOpen: (t: string, id: string) => void }) {
-  const { db } = useCRM();
-  const [date, setDate] = useState(today()),
-    [view, setView] = useState('month'),
-    [creating, setCreating] = useState(false);
-  const base = new Date(`${date}T12:00:00`),
-    monthStart = new Date(base.getFullYear(), base.getMonth(), 1, 12),
-    start = new Date(view === 'month' ? monthStart : base);
+  const { db, demo } = useCRM();
+  const [date, setDate] = useState(today()), [view, setView] = useState('month'), [creating, setCreating] = useState(false), [eventDialog, setEventDialog] = useState<Partial<EventDraft> | null>(null), [events, setEvents] = useState<GoogleEvent[]>([]);
+  const base = new Date(`${date}T12:00:00`), monthStart = new Date(base.getFullYear(), base.getMonth(), 1, 12), start = new Date(view === 'month' ? monthStart : base);
   if (view !== 'day') start.setDate(start.getDate() - ((start.getDay() + 6) % 7));
-  const count = view === 'month' ? 42 : view === 'week' ? 7 : 1,
-    days = Array.from({ length: count }, (_, i) => {
-      const d = new Date(start);
-      d.setDate(d.getDate() + i);
-      return d;
-    }),
-    key = (d: Date) =>
-      `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-  function move(dir: number) {
-    const d = new Date(base);
-    if (view === 'month') d.setMonth(d.getMonth() + dir);
-    else d.setDate(d.getDate() + dir * (view === 'week' ? 7 : 1));
-    setDate(key(d));
-  }
-  return (
-    <>
-      <div className="page-heading">
-        <div>
-          <div className="eyebrow">PRODUTIVIDADE</div>
-          <h1>Espaço na agenda. Atenção ao cliente.</h1>
-          <p>Organize visitas, apresentações e os próximos encontros.</p>
-        </div>
-        <Button onClick={() => setCreating(true)}>
-          <Plus size={17} />
-          Novo agendamento
-        </Button>
-      </div>
-      <CalendarIntegration/><VisitSuggestions/><section className="panel calendar-panel">
-        <div className="calendar-toolbar">
-          <div className="toolbar-actions">
-            <CalendarDays size={20} />
-            <h2>{base.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })}</h2>
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label="Período anterior"
-              onClick={() => move(-1)}
-            >
-              <ChevronLeft size={17} />
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label="Próximo período"
-              onClick={() => move(1)}
-            >
-              <ChevronRight size={17} />
-            </Button>
-            <Button variant="outline" size="sm" onClick={() => setDate(today())}>
-              Hoje
-            </Button>
-          </div>
-          <div className="period-tabs">
-            {[
-              ['day', 'Dia'],
-              ['week', 'Semana'],
-              ['month', 'Mês'],
-            ].map(([v, l]) => (
-              <button className={view === v ? 'active' : ''} key={v} onClick={() => setView(v)}>
-                {l}
-              </button>
-            ))}
-          </div>
-        </div>
-        <div className={`calendar-grid ${view === 'day' ? 'day-view' : ''}`}>
-          {view !== 'day' &&
-            ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'].map((d) => (
-              <div className="calendar-weekday" key={d}>
-                {d}
-              </div>
-            ))}
-          {days.map((d) => {
-            const dateKey = key(d);
-            return (
-              <div
-                key={dateKey}
-                className={`calendar-day ${d.getMonth() !== base.getMonth() ? 'outside' : ''} ${dateKey === today() ? 'today' : ''}`}
-              >
-                <span className="day-number">{d.getDate()}</span>
-                {db.appointments
-                  .filter(
-                    (a) =>
-                      new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Sao_Paulo' }).format(
-                        new Date(a.start_at),
-                      ) === dateKey && a.status !== 'Cancelado',
-                  )
-                  .sort((a, b) => a.start_at.localeCompare(b.start_at))
-                  .map((a) => (
-                    <button
-                      className="calendar-event"
-                      key={a.id}
-                      onClick={() => onOpen('appointments', a.id)}
-                    >
-                      <time>
-                        {new Date(a.start_at).toLocaleTimeString('pt-BR', {
-                          timeZone: 'America/Sao_Paulo',
-                          hour: '2-digit',
-                          minute: '2-digit',
-                        })}
-                      </time>
-                      <strong>{a.name}</strong>
-                      <small>{db.customers.find((c) => c.id === a.customer_id)?.name}</small>
-                    </button>
-                  ))}
-              </div>
-            );
-          })}
-        </div>
-      </section>
-      <h2 className="section-title">Todos os compromissos</h2>
-      <EntityTable table="appointments" onOpen={onOpen} />
-      {creating && <EntityForm table="appointments" onClose={() => setCreating(false)} />}
-    </>
-  );
+  const count = view === 'month' ? 42 : view === 'week' ? 7 : 1, days = Array.from({ length: count }, (_, i) => { const d = new Date(start); d.setDate(d.getDate() + i); return d; });
+  useEffect(() => { let cancelled = false; (async () => { try { if (demo) await ensureCalendarSession(); const from = new Date(start); const to = new Date(start); to.setDate(to.getDate() + count); const result = await calendarCall({ action: 'events', time_min: from.toISOString(), time_max: to.toISOString() }); if (!cancelled) setEvents(result.events || []); } catch { if (!cancelled) setEvents([]); } })(); return () => { cancelled = true; }; }, [date, view, demo]);
+  function move(dir: number) { const next = new Date(base); if (view === 'month') next.setMonth(next.getMonth() + dir); else next.setDate(next.getDate() + dir * (view === 'week' ? 7 : 1)); setDate(dateKey(next)); }
+  function refreshEvents() { const from = new Date(start), to = new Date(start); to.setDate(to.getDate() + count); void calendarCall({ action: 'events', time_min: from.toISOString(), time_max: to.toISOString() }).then((result) => setEvents(result.events || [])).catch(() => undefined); }
+  return <><div className="page-heading"><div><div className="eyebrow">PRODUTIVIDADE</div><h1>Espaço na agenda. Atenção ao cliente.</h1><p>Eventos reais da sua agenda Google, com privacidade por conta.</p></div><div className="toolbar-actions"><Button onClick={() => setEventDialog(initialDraft(date))}><Plus size={17} /> Novo evento Google</Button><Button variant="outline" onClick={() => setCreating(true)}>Novo agendamento CRM</Button></div></div><CalendarIntegration /><VisitSuggestions /><section className="panel calendar-panel"><div className="calendar-toolbar"><div className="toolbar-actions"><CalendarDays size={20} /><h2>{base.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })}</h2><Button variant="ghost" size="icon" aria-label="Período anterior" onClick={() => move(-1)}><ChevronLeft size={17} /></Button><Button variant="ghost" size="icon" aria-label="Próximo período" onClick={() => move(1)}><ChevronRight size={17} /></Button><Button variant="outline" size="sm" onClick={() => setDate(today())}>Hoje</Button></div><div className="period-tabs">{[['day', 'Dia'], ['week', 'Semana'], ['month', 'Mês']].map(([v, l]) => <button className={view === v ? 'active' : ''} key={v} onClick={() => setView(v)}>{l}</button>)}</div></div><div className={`calendar-grid ${view === 'day' ? 'day-view' : ''}`}>{view !== 'day' && ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'].map((d) => <div className="calendar-weekday" key={d}>{d}</div>)}{days.map((d) => { const key = dateKey(d); const googleEvents = events.filter((event) => eventDate(event) === key); return <div key={key} className={`calendar-day ${d.getMonth() !== base.getMonth() ? 'outside' : ''} ${key === today() ? 'today' : ''}`} onClick={() => setEventDialog(initialDraft(key))}><span className="day-number">{d.getDate()}</span>{googleEvents.map((event) => <button className="calendar-event google-event" key={event.id} onClick={(e) => { e.stopPropagation(); setEventDialog({ id: event.id, summary: event.summary || '', description: event.description || '', location: event.location || '', all_day: !!event.start?.date, start_at: localInput(event.start?.dateTime), end_at: localInput(event.end?.dateTime), start_date: event.start?.date || key, end_date: event.end?.date || key, guest_emails: (event.attendees || []).map((guest) => guest.email).filter(Boolean).join(', '), guests_confirmed: false, use_meet: !!event.hangoutLink, reminder_minutes: '30' }); }}><time>{eventTime(event)}</time><strong>{event.summary}</strong><small>{event.location || 'Google Calendar'}</small></button>)}{db.appointments.filter((a) => new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Sao_Paulo' }).format(new Date(a.start_at)) === key && a.status !== 'Cancelado').map((a) => <button className="calendar-event" key={a.id} onClick={(e) => { e.stopPropagation(); onOpen('appointments', a.id); }}><time>{new Date(a.start_at).toLocaleTimeString('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit' })}</time><strong>{a.name}</strong><small>{db.customers.find((c) => c.id === a.customer_id)?.name}</small></button>)}</div>;})}</div><p className="muted small-text">Eventos Google aparecem em verde; compromissos comerciais do CRM permanecem identificados separadamente. Clique em um dia para criar.</p></section><h2 className="section-title">Todos os compromissos comerciais</h2><EntityTable table="appointments" onOpen={onOpen} />{creating && <EntityForm table="appointments" onClose={() => setCreating(false)} />}{eventDialog && <GoogleEventForm initial={eventDialog} onClose={() => setEventDialog(null)} onSaved={refreshEvents} />}</>;
 }

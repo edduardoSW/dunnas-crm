@@ -1790,6 +1790,11 @@ tbody tr:hover {
   width: 100%;
   color: #7e9369;
 }
+.calendar-event.google-event {
+  background: #e4f0e8;
+  border-left-color: #4f9b72;
+  color: #397456;
+}
 .calendar-event strong {
   font-size: 0.625rem;
   font-weight: 500;
