@@ -7,6 +7,8 @@ import { demoProfile, loadDemo, demoSeed, selectedDemoProfile, DEMO_PROFILE_KEY 
 import { fetchDatabase, removeRecord, saveRecord } from '../services/repository';
 import { supabase, demoAllowed } from '../services/supabase';
 import { calendarCall } from '../services/calendar';
+import { isPlatformAdminUser, listTenantMemberships, preferredTenantId, selectTenant, type Tenant, type TenantMembership } from '../services/tenancy';
+import { applyTenantTheme, clearTenantTheme, loadTenantExperience, type TenantExperience } from '../services/tenantExperience';
 const empty = () => Object.fromEntries(tables.map((t) => [t, []])) as Database;
 function demoScope(db: Database, profile: Profile | null) {
   if (!profile || profile.role === 'admin') return db;
@@ -62,6 +64,11 @@ type CRM = {
   resetDemo: () => void;
   switchDemoProfile: (id: string) => void;
   signOut: () => Promise<void>;
+  tenant: Tenant | null;
+  memberships: TenantMembership[];
+  switchTenant: (tenantId: string) => Promise<void>;
+  platformAdmin: boolean;
+  tenantExperience: TenantExperience | null;
   setDb: React.Dispatch<React.SetStateAction<Database>>;
 };
 const Context = createContext<CRM>(null!);
@@ -69,6 +76,10 @@ export const useCRM = () => useContext(Context);
 export function CRMProvider({ children }: { children: ReactNode }) {
   const [db, setDb] = useState<Database>(empty),
     [profile, setProfile] = useState<Profile | null>(null),
+    [tenant, setTenant] = useState<Tenant | null>(null),
+    [memberships, setMemberships] = useState<TenantMembership[]>([]),
+    [platformAdmin, setPlatformAdmin] = useState(false),
+    [tenantExperience, setTenantExperience] = useState<TenantExperience | null>(null),
     [demo, setDemo] = useState(false),
     [loading, setLoading] = useState(!!supabase),
     [error, setError] = useState('');
@@ -83,10 +94,33 @@ export function CRMProvider({ children }: { children: ReactNode }) {
         data: { user },
       } = await supabase.auth.getUser();
       if (!user) {
+        setPlatformAdmin(false);
+        setTenantExperience(null); clearTenantTheme();
         setProfile(null);
+        setTenant(null);
+        setMemberships([]);
         setDb(empty());
         return;
       }
+      const isPlatform = await isPlatformAdminUser(user.id);
+      setPlatformAdmin(isPlatform);
+      if (isPlatform) {
+        setTenantExperience(null); clearTenantTheme();
+        setProfile(null);
+        setTenant(null);
+        setMemberships([]);
+        setDb(empty());
+        return;
+      }
+      const available = await listTenantMemberships();
+      if (!available.length) throw new Error('Sua conta ainda não está vinculada a uma empresa ativa.');
+      const activeTenantId = preferredTenantId(available);
+      const activeTenant = await selectTenant(activeTenantId);
+      const experience = await loadTenantExperience();
+      setTenantExperience(experience);
+      applyTenantTheme(experience?.published);
+      setMemberships(available);
+      setTenant(activeTenant);
       const { data, error: err } = await supabase
         .from('profiles')
         .select('*')
@@ -102,7 +136,8 @@ export function CRMProvider({ children }: { children: ReactNode }) {
         setDb(empty());
         throw new Error('Seu acesso aguarda ativação por um administrador.');
       }
-      setProfile(data);
+      const membership = available.find((item) => item.tenant_id === activeTenant.id);
+      setProfile({ ...data, role: membership?.role === 'tenant_admin' ? 'admin' : 'attendant', tenant_role: membership?.role });
       const rules = await supabase.rpc('refresh_follow_ups');
       if (rules.error) throw rules.error;
       setDb(await fetchDatabase(data.role === 'admin'));
@@ -236,9 +271,18 @@ export function CRMProvider({ children }: { children: ReactNode }) {
   }
   async function signOut() {
     if (!demo) await supabase?.auth.signOut();
+    setPlatformAdmin(false);
+    setTenantExperience(null); clearTenantTheme();
     setDemo(false);
     setProfile(null);
+    setTenant(null);
+    setMemberships([]);
     setDb(empty());
+  }
+  async function switchTenant(tenantId: string) {
+    if (demo || tenantId === tenant?.id) return;
+    await selectTenant(tenantId);
+    await refresh();
   }
   function switchDemoProfile(id: string) {
     if (!demo) return;
@@ -279,6 +323,11 @@ export function CRMProvider({ children }: { children: ReactNode }) {
         },
         switchDemoProfile,
         signOut,
+        tenant,
+        memberships,
+        switchTenant,
+        platformAdmin,
+        tenantExperience,
       }}
     >
       {children}

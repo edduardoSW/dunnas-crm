@@ -51,6 +51,7 @@ import {
   Settings as SettingsPage,
 } from './pages/Operations';
 import { ConversationCenter } from './components/ConversationCenter';
+import { PlatformAdmin } from './pages/PlatformAdmin';
 const groups = [
   {
     title: 'OPERAÇÃO COMERCIAL',
@@ -92,7 +93,7 @@ const groups = [
 ];
 const sellerRestrictedPages = ['operations', 'campaigns', 'reports', 'settings', 'profiles', 'financial', 'business'];
 export default function App() {
-  const { db, profile, demo, loading, error, refresh, signOut, save, resetDemo, switchDemoProfile } = useCRM();
+  const { db, profile, demo, tenant, memberships, platformAdmin, tenantExperience, loading, error, refresh, switchTenant, signOut, save, resetDemo, switchDemoProfile } = useCRM();
   const [page, setPage] = useState('overview'),
     [collapsed, setCollapsed] = useState(false),
     [mobile, setMobile] = useState(false),
@@ -154,7 +155,9 @@ export default function App() {
   const pending = db.follow_ups.filter((f) => f.status !== 'Concluído' && f.due_date <= today()),
     unread = db.notifications.filter((n) => !n.read),
     title = groups.flatMap((g) => g.items).find((i) => i.id === page)?.label || 'Visão geral',
-    logo = db.settings.find((s) => s.name === 'brand_logo_url')?.value;
+    logo = tenantExperience?.published?.theme?.logo || db.settings.find((s) => s.name === 'brand_logo_url')?.value,
+    displayName = tenantExperience?.published?.theme?.trade_name || tenant?.name || 'Dunnas Planejados';
+  if (platformAdmin) return <PlatformAdmin onSignOut={signOut} />;
   if (!profile)
     return (
       <>
@@ -301,6 +304,9 @@ export default function App() {
               {pending.length + unread.length > 0 && <i />}
             </button>
             <span className="topbar-divider" />
+            {!demo && tenant && <select className="tenant-selector" aria-label="Empresa ativa" value={tenant.id} onChange={(e) => void switchTenant(e.target.value)}>
+              {memberships.map((membership) => <option key={membership.tenant_id} value={membership.tenant_id}>{membership.tenant.name}</option>)}
+            </select>}
             <div className="profile-menu-anchor">
               <button className={`profile-trigger ${profileMenu ? 'active' : ''}`} aria-label="Selecionar usuario" aria-expanded={profileMenu} onClick={() => demo && setProfileMenu((value) => !value)}>
                 <span className="avatar small">{initials(profile.name)}</span><ChevronDown size={14} />

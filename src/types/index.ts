@@ -35,7 +35,13 @@ export type Entity = {
   columns: string[];
   admin?: boolean;
 };
-export type Profile = { id: string; name: string; role: 'admin' | 'attendant'; active: boolean };
+export type Profile = {
+  id: string;
+  name: string;
+  role: 'admin' | 'attendant';
+  active: boolean;
+  tenant_role?: 'tenant_admin' | 'seller' | 'member';
+};
 export type Filters = {
   from: string;
   to: string;

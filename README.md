@@ -149,3 +149,6 @@ O site oficial `https://dunnasplanejados.com.br/` não pôde ser acessado durant
 Não há chatbot, disparos, automação do WhatsApp Web, CAD, modelagem 3D, geração de plantas, cálculo industrial, estoque ou ERP de produção.
 
 Referências técnicas: [Supabase RLS](https://supabase.com/docs/guides/database/postgres/row-level-security), [Supabase Storage](https://supabase.com/docs/guides/storage/security/access-control), [Gemini](https://ai.google.dev/gemini-api/docs/text-generation), [PGlite](https://pglite.dev/extensions/).
+## Sprint 0 SaaS EJUVV
+
+O repositório inclui control plane, onboarding, personalização por tenant, planos/assinaturas, limites, integrações, consumo, custos e automações. Consulte `SPRINT_0_REPORT.md`, `INTEGRATIONS.md`, `SECURITY.md`, `ONBOARDING_DESIGN_SYSTEM.md` e `MIGRATION_PLAN.md` antes de continuar o desenvolvimento. A validação integrada atual executa 22 cenários de banco; integrações externas ainda exigem credenciais e homologação reais.
