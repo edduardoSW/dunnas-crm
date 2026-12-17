@@ -55,7 +55,7 @@ VITE_SUPABASE_ANON_KEY=SUA_CHAVE_PUBLICA_ANON
 VITE_ENABLE_DEMO=false
 ```
 
-Reinicie o Vite depois de alterar variáveis. Em produção, a demonstração só aparece com opt-in explícito; mantenha `VITE_ENABLE_DEMO=false`.
+Reinicie o Vite depois de alterar variáveis. Em produção, a demonstração é sempre desabilitada pelo código, independentemente de variáveis de ambiente.
 
 ## Configurar Edge Functions e Gemini
 

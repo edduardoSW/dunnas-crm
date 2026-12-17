@@ -677,7 +677,7 @@ function Login() {
             <span>Ambiente separado, com dados fictícios.</span>
           </div>
         )}
-        <small className="login-footnote">Acesso exclusivo à equipe Dunnas Planejados.</small>
+        <small className="login-footnote">Acesso exclusivo à equipe autorizada. Administradores EJUVV entram no painel central automaticamente.</small>
       </div>
     </div>
   );
