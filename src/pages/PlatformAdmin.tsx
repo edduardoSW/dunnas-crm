@@ -16,6 +16,12 @@ const nav = [
   ['plans', 'Planos e assinaturas', Gauge], ['subscriptions', 'Assinaturas', KeyRound], ['financial', 'Financeiro', Database], ['usage', 'Consumo e infraestrutura', Gauge], ['integrations', 'Integrações', Link2],
   ['support', 'Chamados de suporte', Headphones], ['monitoring', 'Monitoramento', MonitorCog], ['audit', 'Logs e auditoria', Activity], ['security', 'Segurança e permissões', LockKeyhole], ['settings', 'Configurações', Settings],
 ] as const;
+const navGroups = [
+  { label: 'Visão geral', items: nav.slice(0, 2) },
+  { label: 'Gestão comercial', items: nav.slice(2, 7) },
+  { label: 'Operação', items: nav.slice(7, 10) },
+  { label: 'Governança', items: nav.slice(10) },
+] as const;
 const emptyData: PlatformData = { tenants: [], users: [], audit: [], usage: [] };
 const emptyOnboarding = { profiles: [] as any[], checklists: [] as any[], configs: [] as any[], templates: [] as any[] };
 const emptyIntegrations: IntegrationCenterData = { integrations: [], events: [], usage: [], incidents: [], rates: [] };
@@ -48,7 +54,7 @@ export function PlatformAdmin({ onSignOut }: { onSignOut: () => Promise<void> })
       <div className="platform-brand"><div className="platform-mark">V</div><div><strong>EJUVV Vértice</strong><span>Administração SaaS</span></div></div>
       <div className="platform-context"><ShieldCheck size={16} /><span>Control plane</span></div>
       <button className="platform-collapse" aria-label={collapsed ? 'Expandir menu' : 'Recolher menu'} onClick={() => setCollapsed((value) => !value)}>{collapsed ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}</button>
-      <nav>{nav.map(([id, label, Icon]) => <button key={id} className={page === id ? 'active' : ''} onClick={() => { setPage(id); setMobile(false); }}><Icon size={17} /><span>{label}</span></button>)}</nav>
+      <nav>{navGroups.map((group) => <div className="platform-nav-group" key={group.label}><span className="platform-nav-label">{group.label}</span>{group.items.map(([id, label, Icon]) => <button key={id} className={page === id ? 'active' : ''} onClick={() => { setPage(id); setMobile(false); }}><Icon size={17} /><span>{label}</span></button>)}</div>)}</nav>
       <button className="platform-signout" onClick={() => void onSignOut()}><LogOut size={17} />Sair</button>
     </aside>
     {mobile && <button className="platform-overlay" aria-label="Fechar menu" onClick={() => setMobile(false)} />}

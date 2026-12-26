@@ -3037,3 +3037,24 @@ html, body, #root { max-width: 100%; overflow-x: hidden; }
 .platform-select{width:100%;border:1px solid #dfe5da;border-radius:7px;padding:10px;background:#fff;font:inherit}.platform-editor{margin-top:16px}.platform-preview{min-height:280px;border:1px solid #dfe5da;border-radius:12px;display:flex;overflow:hidden}.platform-preview-sidebar{width:42%;padding:20px;color:#fff;display:flex;flex-direction:column;gap:16px}.platform-preview-sidebar span{font-size:12px;opacity:.9}.platform-preview-content{padding:26px;display:grid;align-content:center;gap:12px;color:#33402f}.platform-preview-content p{font-size:11px;color:#758071}.platform-shell~*{font-family:var(--tenant-font)}
 .app-shell{background:var(--tenant-background,#f5f7f2);font-family:var(--tenant-font,Inter,system-ui,sans-serif)}.app-shell .sidebar{background:var(--tenant-secondary,#344334)}.app-shell .brand strong,.app-shell .page-heading h1{color:var(--tenant-primary,#6f7e5d)}
 .platform-sidebar-collapsed .platform-sidebar{width:82px;padding-inline:10px}.platform-sidebar-collapsed .platform-brand>div:not(.platform-mark),.platform-sidebar-collapsed .platform-context span,.platform-sidebar-collapsed .platform-sidebar nav span,.platform-sidebar-collapsed .platform-signout{display:none}.platform-sidebar-collapsed .platform-sidebar nav button,.platform-sidebar-collapsed .platform-signout{justify-content:center}.platform-collapse{border:1px solid #41503f;background:transparent;color:#c8d2c4;border-radius:7px;padding:6px;cursor:pointer;align-self:flex-end}
+
+/* Vértice control plane: compact executive shell and intentional hierarchy. */
+.platform-main{padding:0;max-width:none;margin:0}
+.platform-sidebar{width:248px;padding:22px 14px;gap:16px}
+.platform-sidebar nav{gap:14px}
+.platform-nav-group{display:grid;gap:3px}
+.platform-nav-group + .platform-nav-group{padding-top:10px;border-top:1px solid rgba(224,238,215,.12)}
+.platform-nav-label{padding:0 12px 4px;color:#81927d;font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase}
+.platform-sidebar nav button{padding:9px 12px;font-size:13px}
+.platform-topbar{min-height:76px;padding:14px 36px;position:sticky;top:0;z-index:20}
+.platform-section{padding:26px 36px;max-width:1560px}
+.platform-shell .platform-metrics{gap:0;border:1px solid #e2e7de;border-radius:16px;background:#fff;overflow:hidden}
+.platform-shell .platform-metric{border:0;border-right:1px solid #e2e7de;border-radius:0;box-shadow:none;min-height:92px;padding:16px 18px}
+.platform-shell .platform-metric:last-child{border-right:0}
+.platform-shell .platform-metric strong{font-size:23px}
+.platform-shell .platform-card{box-shadow:none;border-radius:14px}
+.platform-secondary-metrics{display:none!important}
+.platform-card-value{font-size:27px;font-weight:750;letter-spacing:-.04em;color:#263126}
+.platform-card-note{margin:8px 0 0;color:#778071;font-size:12px}
+@media(max-width:1100px){.platform-section{padding-left:24px;padding-right:24px}.platform-shell .platform-metric{padding:14px 13px}.platform-shell .platform-metric strong{font-size:20px}}
+@media(max-width:900px){.platform-shell .platform-metrics{grid-template-columns:repeat(2,1fr)}.platform-shell .platform-metric:nth-child(2n){border-right:0}.platform-shell .platform-metric{border-bottom:1px solid #e2e7de}.platform-shell .platform-metric:nth-last-child(-n+2){border-bottom:0}.platform-topbar{padding:14px 20px}.platform-section{padding:22px 20px}}
