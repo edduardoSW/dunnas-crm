@@ -2,8 +2,11 @@
 -- Não cria cobrança, assinatura, onboarding ou consumo fictício.
 
 alter table public.tenants add column if not exists plan_code text;
-alter table public.tenants add constraint tenants_plan_code_check
-  check (plan_code is null or plan_code in ('essential','complete','pro'));
+do $$ begin
+  if not exists (select 1 from pg_constraint where conname='tenants_plan_code_check' and conrelid='public.tenants'::regclass) then
+    alter table public.tenants add constraint tenants_plan_code_check check (plan_code is null or plan_code in ('essential','complete','pro'));
+  end if;
+end $$;
 
 create table if not exists public.platform_audit_logs (
   id uuid primary key default gen_random_uuid(),
@@ -16,6 +19,7 @@ create table if not exists public.platform_audit_logs (
 );
 
 alter table public.platform_audit_logs enable row level security;
+drop policy if exists platform_audit_logs_read on public.platform_audit_logs;
 create index if not exists platform_audit_logs_created_at_idx on public.platform_audit_logs(created_at desc);
 create index if not exists platform_audit_logs_tenant_id_idx on public.platform_audit_logs(tenant_id);
 

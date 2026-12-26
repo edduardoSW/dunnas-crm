@@ -37,6 +37,12 @@ create table if not exists public.platform_incidents (
 );
 
 alter table public.tenant_integrations enable row level security; alter table public.integration_events enable row level security; alter table public.integration_webhook_events enable row level security; alter table public.tenant_chatbot_configs enable row level security; alter table public.tenant_automation_rules enable row level security; alter table public.tenant_automation_executions enable row level security; alter table public.saas_usage_events enable row level security; alter table public.saas_cost_rates enable row level security; alter table public.platform_incidents enable row level security;
+drop policy if exists platform_integrations on public.tenant_integrations; drop policy if exists tenant_integrations_read on public.tenant_integrations;
+drop policy if exists platform_integration_events on public.integration_events; drop policy if exists tenant_integration_events_read on public.integration_events;
+drop policy if exists platform_webhooks on public.integration_webhook_events; drop policy if exists platform_chatbot on public.tenant_chatbot_configs; drop policy if exists tenant_chatbot_read on public.tenant_chatbot_configs;
+drop policy if exists platform_automation_rules on public.tenant_automation_rules; drop policy if exists tenant_automation_rules_read on public.tenant_automation_rules;
+drop policy if exists platform_automation_executions on public.tenant_automation_executions; drop policy if exists tenant_automation_executions_read on public.tenant_automation_executions;
+drop policy if exists platform_usage_events on public.saas_usage_events; drop policy if exists platform_cost_rates on public.saas_cost_rates; drop policy if exists platform_incident_policy on public.platform_incidents;
 create policy platform_integrations on public.tenant_integrations for all to authenticated using(public.is_platform_admin()) with check(public.is_platform_admin());
 create policy tenant_integrations_read on public.tenant_integrations for select to authenticated using(public.tenant_member(tenant_id));
 create policy platform_integration_events on public.integration_events for all to authenticated using(public.is_platform_admin()) with check(public.is_platform_admin());

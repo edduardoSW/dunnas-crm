@@ -93,6 +93,18 @@ alter table public.saas_tenant_entitlements enable row level security;
 alter table public.saas_tenant_limit_overrides enable row level security;
 alter table public.saas_usage_periods enable row level security;
 
+drop policy if exists saas_platform_plans on public.saas_plans;
+drop policy if exists saas_platform_plan_features on public.saas_plan_features;
+drop policy if exists saas_platform_plan_limits on public.saas_plan_limits;
+drop policy if exists saas_platform_addons on public.saas_addons;
+drop policy if exists saas_platform_subscriptions on public.saas_subscriptions;
+drop policy if exists saas_platform_subscription_addons on public.saas_subscription_addons;
+drop policy if exists saas_platform_payments on public.saas_subscription_payments;
+drop policy if exists saas_platform_history on public.saas_subscription_history;
+drop policy if exists saas_platform_entitlements on public.saas_tenant_entitlements;
+drop policy if exists saas_platform_limit_overrides on public.saas_tenant_limit_overrides;
+drop policy if exists saas_platform_usage on public.saas_usage_periods;
+
 create policy saas_platform_plans on public.saas_plans for all to authenticated using(public.is_platform_admin()) with check(public.is_platform_admin());
 create policy saas_platform_plan_features on public.saas_plan_features for all to authenticated using(public.is_platform_admin()) with check(public.is_platform_admin());
 create policy saas_platform_plan_limits on public.saas_plan_limits for all to authenticated using(public.is_platform_admin()) with check(public.is_platform_admin());

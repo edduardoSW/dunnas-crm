@@ -281,6 +281,7 @@ begin
       execute format('drop trigger if exists tenant_links on public.%I',t);
       execute format('create constraint trigger tenant_links after insert or update on public.%I deferrable initially immediate for each row execute function public.validate_tenant_links()',t);
       execute format('alter table public.%I enable row level security',t);
+      execute format('drop policy if exists tenant_boundary_%I on public.%I',t,t);
       execute format('create policy tenant_boundary_%I on public.%I as restrictive for all to authenticated using(public.tenant_member(tenant_id)) with check(public.tenant_member(tenant_id))',t,t);
     end if;
   end loop;
@@ -291,6 +292,13 @@ alter table public.tenant_memberships enable row level security;
 alter table public.platform_memberships enable row level security;
 alter table public.tenant_settings enable row level security;
 alter table public.user_tenant_context enable row level security;
+
+drop policy if exists tenants_read on public.tenants;
+drop policy if exists memberships_read on public.tenant_memberships;
+drop policy if exists memberships_write on public.tenant_memberships;
+drop policy if exists platform_memberships_read on public.platform_memberships;
+drop policy if exists tenant_settings_access on public.tenant_settings;
+drop policy if exists profiles_tenant_boundary on public.profiles;
 
 create policy tenants_read on public.tenants for select to authenticated using(public.tenant_member(id) or public.is_platform_admin());
 create policy memberships_read on public.tenant_memberships for select to authenticated using(user_id=auth.uid() or public.is_platform_admin() or (tenant_id=public.current_tenant_id() and public.current_tenant_role()='tenant_admin'));
