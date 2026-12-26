@@ -61,6 +61,31 @@ describe('landing Vértice V3',()=>{
      expect(root.querySelectorAll('.journey-step.active').length).toBe(1);
    }
  });
+ it('switches workflow tabs and supports keyboard navigation',()=>{
+   vi.mocked(loadPublicPlans).mockResolvedValue([]);
+   const {container}=render(<PublicLandingV3 onLogin={()=>{}}/>);
+   const root=container.querySelector('[data-public-landing]')!.shadowRoot!;
+   fireEvent.click(root.querySelector('#motion')!);
+   fireEvent.click(root.querySelector('[data-workflow-tab="1"]')!);
+   expect(root.querySelector('#workflow-title')?.textContent).toBe('Projeto Residencial');
+   expect(root.querySelector('[data-workflow-tab="1"]')?.getAttribute('aria-selected')).toBe('true');
+   expect(root.querySelectorAll('.workflow-row.is-revealed')).toHaveLength(3);
+   fireEvent.keyDown(root.querySelector('[data-workflow-tab="1"]')!,{key:'ArrowRight'});
+   expect(root.querySelector('#workflow-title')?.textContent).toBe('Visita ao showroom');
+   expect(root.querySelector('#workflow-panel')?.getAttribute('aria-labelledby')).toBe('workflow-tab-2');
+ });
+ it('pauses the conversation and shows the next illustrative draft without any send action',()=>{
+   vi.mocked(loadPublicPlans).mockResolvedValue([]);
+   const {container}=render(<PublicLandingV3 onLogin={()=>{}}/>);
+   const root=container.querySelector('[data-public-landing]')!.shadowRoot!;
+   fireEvent.click(root.querySelector('#assistant-pause')!);
+   expect(root.querySelector('#assistant-pause')?.getAttribute('aria-pressed')).toBe('true');
+   fireEvent.click(root.querySelector('#assistant-next')!);
+   expect(root.querySelector('#assistant-question')?.textContent).toContain('follow-up');
+   expect(root.querySelector('#assistant-response')?.textContent).toContain('proposta da cozinha');
+   expect(root.querySelector('.assistant-answer')?.classList.contains('answer-visible')).toBe(true);
+   expect(root.querySelector('.assistant-caption')?.textContent).toContain('mensagens não são enviadas');
+ });
  it('does not advertise sample pricing when the catalog fails',async()=>{
    vi.mocked(loadPublicPlans).mockRejectedValue(new Error('indisponível'));
    const {container}=render(<PublicLandingV3 onLogin={()=>{}}/>);

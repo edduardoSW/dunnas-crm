@@ -2,14 +2,15 @@ import {useEffect,useRef} from 'react';
 import {loadPublicPlans,type PublicPlan} from '../../services/publicCatalog';
 import markup from './markup.html?raw';
 import css from './landing.css?raw';
+import motionCss from './motion.css?raw';
 import './fonts.css';
+import {mountMotionDemos} from './motionDemos';
 
 const PLAN_CODES=['essential','complete','pro'];
 const featureLabels:Record<string,string>={
  customers:'Cadastro e histórico de clientes',pipeline:'Funil comercial',calendar:'Agenda e atividades',lead_sources:'Origem dos contatos',basic_indicators:'Indicadores comerciais básicos',whatsapp:'WhatsApp Business',ai_assistant:'Assistente de inteligência artificial',follow_ups:'Follow-ups',google_calendar:'Google Calendar',google_meet:'Google Meet',advanced_reports:'Relatórios comerciais avançados',materials_catalog:'Catálogo de materiais',projects:'Gestão de projetos',environments:'Gestão de ambientes',pdf_quotes:'Orçamentos em PDF'
 };
 const comparisonGroups=[['customers','pipeline','calendar'],['whatsapp','ai_assistant'],['google_calendar','google_meet'],['advanced_reports'],['projects','environments','materials_catalog'],['pdf_quotes']];
-const notices=[['Nova oportunidade','Projeto Residencial · R$ 14.800','Proposta enviada','Em negociação','24'],['Follow-up agendado','Larissa Costa · Amanhã, 10h','Reunião agendada','Em atendimento','25'],['Negócio fechado','Projeto Residencial · R$ 14.800','Contrato fechado','Ganho','25']];
 function setText(root:ParentNode,selector:string,value:string){const node=root.querySelector(selector);if(node)node.textContent=value;}
 function renderCatalog(root:ShadowRoot,plans:PublicPlan[]){
   for(const code of PLAN_CODES){
@@ -59,7 +60,7 @@ export default function PublicLandingV3({onLogin}:{onLogin:()=>void}){
     const el=host.current;if(!el)return;
     const root=el.shadowRoot??el.attachShadow({mode:'open'});
     root.replaceChildren();
-    const style=document.createElement('style');style.textContent=css;
+    const style=document.createElement('style');style.textContent=css+"\n"+motionCss;
     const content=document.createElement('div');content.innerHTML=markup;root.append(style,content);
     const abort=new window.AbortController(),signal=abort.signal;
     const media=(query:string)=>typeof window.matchMedia==='function'?window.matchMedia(query):{matches:false,addEventListener:()=>{}};
@@ -78,10 +79,10 @@ export default function PublicLandingV3({onLogin}:{onLogin:()=>void}){
     renderCatalog(root,[]);
     void loadPublicPlans().then(plans=>{if(!disposed)renderCatalog(root,plans)}).catch(()=>{if(!disposed)renderCatalog(root,[])});
     const product=root.querySelector('.hero-product')!,motion=root.querySelector<HTMLButtonElement>('#motion')!;
-    let paused=reduced.matches,n=0;
-    function renderPause(){product.classList.toggle('motion-paused',paused);motion.textContent=paused?'▶':'Ⅱ';motion.setAttribute('aria-pressed',String(paused));motion.setAttribute('aria-label',paused?'Retomar animação':'Pausar animação')}
+    let paused=reduced.matches;
+    const demos=mountMotionDemos(root,signal,reduced);
+    function renderPause(){product.classList.toggle('motion-paused',paused);motion.textContent=paused?'▶':'Ⅱ';motion.setAttribute('aria-pressed',String(paused));motion.setAttribute('aria-label',paused?'Retomar animação':'Pausar animação');demos.setHeroPaused(paused)}
     renderPause();
-    const interval=window.setInterval(()=>{if(paused||document.hidden)return;n=(n+1)%notices.length;['notice-title','notice-desc','lead-status','lead-state','opportunity-count'].forEach((id,i)=>setText(root,'#'+id,notices[n][i]));},4800);
     const states=[...root.querySelectorAll<HTMLElement>('[data-parallax]')].map(el=>({el,x:0,y:0,tx:0,ty:0,px:50,py:50}));
     let motionFrame=0;
     function renderMotion(){
@@ -93,7 +94,7 @@ export default function PublicLandingV3({onLogin}:{onLogin:()=>void}){
     const resetMotion=()=>{for(const s of states){s.tx=s.ty=0;s.px=s.py=50}scheduleMotion()};
     for(const state of states){state.el.addEventListener('pointermove',ev=>{if(paused||reduced.matches||!fine.matches||ev.pointerType!=='mouse')return;const r=state.el.getBoundingClientRect();if(!r.width||!r.height)return;state.px=Math.max(0,Math.min(100,(ev.clientX-r.left)/r.width*100));state.py=Math.max(0,Math.min(100,(ev.clientY-r.top)/r.height*100));state.tx=state.px/50-1;state.ty=state.py/50-1;scheduleMotion()},{signal,passive:true});state.el.addEventListener('pointerleave',()=>{state.tx=state.ty=0;state.px=state.py=50;scheduleMotion()},{signal,passive:true});}
     motion.addEventListener('click',()=>{paused=!paused;renderPause();resetMotion()},{signal});
-    reduced.addEventListener('change',()=>{paused=reduced.matches;renderPause();resetMotion()},{signal});fine.addEventListener('change',resetMotion,{signal});window.addEventListener('blur',resetMotion,{signal});
+    reduced.addEventListener('change',()=>{paused=reduced.matches;demos.setReduced(paused);renderPause();resetMotion()},{signal});fine.addEventListener('change',resetMotion,{signal});window.addEventListener('blur',resetMotion,{signal});
     const steps=[...root.querySelectorAll<HTMLElement>('.journey-step')],scenes=[...root.querySelectorAll<HTMLElement>('[data-scene-view]')],indicators=[...root.querySelectorAll('.scene-progress i')],stage=root.querySelector<HTMLElement>('.journey-stage')!;
     let active=-1,journeyFrame=0;
     function updateJourney(){
@@ -116,7 +117,7 @@ export default function PublicLandingV3({onLogin}:{onLogin:()=>void}){
       root.addEventListener('focusin',ev=>(ev.target as Element).closest?.('.reveal-pending')?.classList.add('reveal-visible'),{signal});
     }
     const hash=window.location.hash.slice(1);if(hash){const target=root.getElementById(hash);if(target)target.scrollIntoView?.({block:'start'});}
-    return ()=>{disposed=true;abort.abort();window.clearInterval(interval);window.cancelAnimationFrame(motionFrame);window.cancelAnimationFrame(journeyFrame);observer?.disconnect();root.replaceChildren();};
+    return ()=>{disposed=true;abort.abort();demos.dispose();window.cancelAnimationFrame(motionFrame);window.cancelAnimationFrame(journeyFrame);observer?.disconnect();root.replaceChildren();};
   },[]);
   return <div ref={host} data-public-landing="vertice-v3"/>;
 }

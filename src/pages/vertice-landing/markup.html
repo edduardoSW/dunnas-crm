@@ -7,26 +7,51 @@
 <main id="top">
 <section class="hero" data-parallax="hero">
 <div class="hero-image" aria-hidden="true"></div><div class="hero-glow" aria-hidden="true"></div><div class="hero-grid shell">
-<div class="hero-text"><div class="hero-kicker">CRM para vendas consultivas</div>
-<h1><span>De uma conversa</span><br>a grandes<br><em>negócios.</em></h1>
-<p>Venda com contexto, acompanhe cada oportunidade e conecte sua equipe do primeiro contato à entrega.</p>
-<div class="hero-actions"><button class="btn btn-gold" data-contact>Solicitar demonstração</button><a class="link-light" href="#produto">Conheça o Vértice <span class="down">↓</span></a></div>
+<div class="hero-text"><div class="hero-kicker">Gestão comercial, atendimento e projetos</div>
+<h1><span>De uma conversa</span><br><strong>a grandes<br>negócios.</strong></h1>
+<p>Venda com contexto, acompanhe oportunidades e organize o trabalho do seu time, do primeiro contato até a entrega.</p>
+<div class="hero-actions"><button class="btn btn-gold hero-primary" data-contact>Solicitar demonstração <span aria-hidden="true">↗</span></button><a class="link-light" href="#produto">Conheça o Vértice <span class="down">↓</span></a></div>
 </div>
-<div class="hero-product" aria-label="Exemplo demonstrativo animado do Vértice">
-<div class="mini-window"><div class="mini-bar"><span class="mini-brand">Vértice</span><span class="mini-org">Ateliê Aurora</span><span class="mini-user">AM</span></div>
-<div class="mini-content"><div class="mini-side"><span class="selected">▦</span><span>◫</span><span>◉</span><span>▤</span><span>◷</span></div><div class="mini-main">
-<div class="mini-greeting">Comercial <span>·</span> Visão geral</div><div class="mini-title"><b>Olá, Ana!</b><span class="mini-date">Dezembro 2026</span></div>
-<div class="mini-metrics"><div><small>Em negociação</small><strong>R$ 86.400</strong><small class="positive">↗ 12% neste mês</small></div><div><small>Oportunidades</small><strong id="opportunity-count">24</strong><small class="positive">4 novas esta semana</small></div></div>
-<div class="mini-chart"><div class="mini-chart-top"><b>Desempenho comercial</b><span>Últimos 7 dias</span></div><div class="bars"><i style="--v:38%"></i><i style="--v:56%"></i><i style="--v:44%"></i><i style="--v:78%"></i><i style="--v:65%"></i><i style="--v:85%"></i><i style="--v:96%"></i></div><div class="days"><span>Seg</span><span>Ter</span><span>Qua</span><span>Qui</span><span>Sex</span><span>Sáb</span><span>Dom</span></div></div></div></div></div>
-<div class="floating-notice" aria-live="off"><div class="notice-icon">✓</div><div><strong id="notice-title">Nova oportunidade</strong><small id="notice-desc">Projeto Residencial · R$ 14.800</small></div></div>
-<div class="floating-lead"><div class="lead-avatar">LC</div><div><strong>Larissa Costa</strong><small id="lead-status">Proposta enviada</small></div><span class="lead-state" id="lead-state">Em negociação</span></div>
-<div class="hero-product-note"><span>Interface ilustrativa · dados fictícios</span><button id="motion" class="pause" aria-pressed="false" aria-label="Pausar animação">Ⅱ</button></div>
+<div class="hero-product" aria-label="Prévia animada da operação comercial do Vértice">
+<div class="hero-workflow">
+<div class="workflow-top"><div class="workflow-logo" aria-hidden="true">✦</div><div><strong>Vértice</strong><small>Assistente comercial</small></div><span class="workflow-preview-label">Prévia</span></div>
+<div class="workflow-tabs" role="tablist" aria-label="Áreas da operação">
+<button type="button" role="tab" id="workflow-tab-0" aria-controls="workflow-panel" aria-selected="true" data-workflow-tab="0">Atendimento</button><button type="button" role="tab" id="workflow-tab-1" aria-controls="workflow-panel" aria-selected="false" tabindex="-1" data-workflow-tab="1">Vendas</button><button type="button" role="tab" id="workflow-tab-2" aria-controls="workflow-panel" aria-selected="false" tabindex="-1" data-workflow-tab="2">Agenda</button>
+</div>
+<div class="workflow-panel" id="workflow-panel" role="tabpanel" aria-labelledby="workflow-tab-0">
+<div class="workflow-current"><div><small id="workflow-category">NOVO CONTATO</small><h3 id="workflow-title">Larissa Costa</h3><p id="workflow-summary">Interesse em cozinha planejada</p></div><span class="workflow-status"><i></i><span id="workflow-status">Em atendimento</span></span></div>
+<div class="workflow-timeline"><div class="workflow-row is-revealed"><span class="workflow-check">✓</span><div><strong>Histórico do cliente</strong><small>Preferências e origem do contato</small></div></div><div class="workflow-row is-revealed"><span class="workflow-check">✓</span><div><strong>Contexto organizado</strong><small>Dados disponíveis à equipe</small></div></div><div class="workflow-row is-revealed"><span class="workflow-check">✓</span><div><strong>Sugestão de resposta</strong><small>Pronta para revisar e enviar</small></div></div></div>
+<div class="workflow-next"><div class="workflow-spark">✦</div><div><small>Próximo passo</small><strong id="workflow-next">Preparar uma visita ao showroom.</strong></div></div>
+</div>
+<div class="workflow-footer"><span>Exemplo com dados fictícios</span><div class="workflow-dots" aria-hidden="true"><i class="active"></i><i></i><i></i></div></div>
+</div>
+<div class="hero-product-note"><span>Conheça o fluxo comercial em movimento</span><button id="motion" class="pause" aria-pressed="false" aria-label="Pausar animação">Ⅱ</button></div>
 </div></div>
 </section>
 <section class="product-overview shell" aria-label="Visão da plataforma">
 <h2>Todos os momentos da venda.<br><strong>Uma única operação.</strong></h2>
 <p>O Vértice aproxima processos que antes estavam separados — e dá ao seu time a visão de tudo o que importa.</p>
 <div class="capabilities"><span><i>◎</i> Clientes</span><span><i>◉</i> Atendimento</span><span><i>◫</i> Funil comercial</span><span><i>◷</i> Agenda</span><span><i>▤</i> Projetos</span></div>
+</section>
+<section class="conversation-feature shell" id="inteligencia">
+<div class="conversation-copy"><span class="conversation-kicker"><i>✦</i> Assistente de inteligência artificial</span>
+<h2>Uma boa conversa.<br><strong>Um próximo passo claro.</strong></h2>
+<p>Use o contexto dos seus clientes para preparar contatos, revisar mensagens e organizar os retornos. Você mantém o controle do que é enviado.</p>
+<div class="conversation-benefits"><span><i>✓</i> Histórico e oportunidades em um lugar</span><span><i>✓</i> Sugestões de mensagens com contexto</span><span><i>✓</i> Follow-ups da sua equipe</span></div>
+<a class="conversation-link" href="#produto">Veja como funciona <span>↘</span></a></div>
+<div class="conversation-motion" data-parallax="assistant" aria-label="Exemplo animado do assistente de mensagens">
+<div class="conversation-orbit" aria-hidden="true"></div>
+<div class="assistant-card">
+<div class="assistant-head"><span class="assistant-icon">✦</span><div><strong>Assistente Vértice</strong><small>Apoio ao atendimento</small></div><span class="assistant-chip"><i></i> Exemplo</span></div>
+<div class="assistant-context"><span>LC</span><div><strong>Larissa Costa</strong><small>Cozinha planejada · Em negociação</small></div></div>
+<div class="assistant-dialogue">
+<div class="assistant-user"><span>Você</span><div class="assistant-prompt"><span id="assistant-question">Me ajude a preparar uma mensagem para Larissa.</span><i class="assistant-caret" aria-hidden="true"></i></div></div>
+<div class="assistant-answer"><div class="assistant-answer-label"><i>✦</i> Sugestão de mensagem</div><p id="assistant-response">Olá, Larissa! Tudo bem? Que tal marcarmos uma visita ao showroom para conversar sobre a sua cozinha e conhecer as opções de materiais?</p><div class="assistant-review"><span>✓</span> Revise antes de enviar</div></div>
+</div>
+<div class="assistant-controls"><button class="assistant-other" type="button" id="assistant-next">Outro exemplo <span aria-hidden="true">↻</span></button><button type="button" class="assistant-play" id="assistant-pause" aria-pressed="false" aria-label="Pausar conversa animada">Ⅱ</button></div>
+</div>
+<p class="assistant-caption">Demonstração ilustrativa · mensagens não são enviadas</p>
+</div>
 </section>
 <section class="journey-section" id="produto">
 <div class="shell journey-heading"><h2>O que acontece entre<br>o <strong>contato e o contrato?</strong></h2><p>Acompanhe a jornada comercial, etapa por etapa. Sem perder o histórico, a próxima ação ou os detalhes de cada cliente.</p></div>
