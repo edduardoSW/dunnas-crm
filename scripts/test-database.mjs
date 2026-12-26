@@ -152,6 +152,11 @@ await check('onboarding and tenant experience remain isolated with draft publish
   await asUser(userB, 'authenticated', tenantB);
   assert.equal((await pg.query(`select * from tenant_experience_configs where tenant_id='${company.id}'`)).rows.length, 0);
   await denied(`select platform_save_experience_draft('${company.id}','{}')`, /Acesso negado/);
+  await asUser(platformAdmin, 'authenticated', '');
+  const invite = (await pg.query(`select * from platform_create_tenant_admin_invite('${company.id}','admin@onboarding.example')`)).rows[0];
+  assert.equal(invite.status, 'pending');
+  await asUser(userB, 'authenticated', tenantB);
+  await denied(`select platform_create_tenant_admin_invite('${company.id}','other@onboarding.example')`, /Acesso negado/);
 });
 await check('integration webhooks, usage and automations are idempotent and tenant-scoped', async () => {
   await asUser(attendant);
@@ -168,6 +173,24 @@ await check('integration webhooks, usage and automations are idempotent and tena
   await asUser(userB, 'authenticated', tenantB);
   assert.equal((await pg.query(`select * from integration_webhook_events where tenant_id='${tenantA}'`)).rows.length, 0);
   await denied(`select claim_automation_execution('${rule}','other-tenant')`, /Automação não autorizada/);
+});
+await check('integration configuration is audited and secrets are not accepted in config', async () => {
+  await asUser(platformAdmin, 'authenticated', '');
+  const integration = (await pg.query(`select * from platform_save_integration(null,'${tenantA}','whatsapp','whatsapp','WhatsApp teste','disconnected',false,'{}',null)`)).rows[0];
+  assert.equal(integration.active, false);
+  assert.ok((await pg.query(`select 1 from platform_security_events where tenant_id='${tenantA}' and event_type='integration.saved'`)).rows.length);
+  await denied(`select platform_save_integration(null,'${tenantA}','whatsapp','whatsapp','Inválida','disconnected',false,'{"api_key":"secret"}',null)`, /Credenciais/);
+  await asUser(attendant);
+  await denied(`select platform_save_integration(null,'${tenantA}','whatsapp','whatsapp','Sem permissão','disconnected',false,'{}',null)`, /Acesso negado/);
+});
+await check('authenticated security events are tenant-scoped and audited', async () => {
+  await asUser(attendant);
+  assert.equal((await pg.query('select auth.uid() as id')).rows[0].id, attendant);
+  await pg.query(`select record_security_event('auth.test_success','info','${tenantA}','{"test":true}')`);
+  await asUser(platformAdmin, 'authenticated', '');
+  assert.ok((await pg.query(`select 1 from platform_security_events where event_type='auth.test_success' and tenant_id='${tenantA}'`)).rows.length);
+  await asUser(userB, 'authenticated', tenantB);
+  await denied(`select record_security_event('security.cross_tenant','warning','${tenantA}','{}')`, /Acesso negado/);
 });
 await check('attendant cannot promote self or alter settings/campaigns', async () => {
   await pg.exec(`update profiles set role='admin' where id='${attendant}'`);

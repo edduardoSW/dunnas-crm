@@ -270,7 +270,10 @@ export function CRMProvider({ children }: { children: ReactNode }) {
     toast.success('Registro excluído.');
   }
   async function signOut() {
-    if (!demo) await supabase?.auth.signOut();
+    if (!demo) {
+      void supabase?.rpc('record_security_event', { p_event_type: 'auth.logout_requested', p_tenant: tenant?.id || null, p_severity: 'info', p_metadata: {} });
+      await supabase?.auth.signOut();
+    }
     setPlatformAdmin(false);
     setTenantExperience(null); clearTenantTheme();
     setDemo(false);

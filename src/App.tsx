@@ -38,6 +38,7 @@ import { Button } from './components/ui/button';
 import { Dialog } from './components/ui/dialog';
 import { EntityForm } from './components/EntityForm';
 import { EntityTable, Empty } from './components/EntityTable';
+import { recordSecurityEvent } from './services/platformAdmin';
 import { RecordDetail } from './components/RecordDetail';
 import { Dashboard } from './pages/Dashboard';
 import { Pipeline } from './pages/Pipeline';
@@ -572,6 +573,7 @@ function Login({ admin = false }: { admin?: boolean }) {
     setBusy(true);
     setError('');
     const { error } = await supabase.auth.signInWithPassword({ email, password });
+    if (!error) void recordSecurityEvent('auth.login_succeeded', null, 'info', { admin_route: admin }).catch(() => undefined);
     if (error) setError('Não foi possível entrar. Confira o e-mail e a senha.');
     setBusy(false);
   }
