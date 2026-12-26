@@ -112,6 +112,15 @@ export function CRMProvider({ children }: { children: ReactNode }) {
         setDb(empty());
         return;
       }
+      // Valide o perfil antes de selecionar o tenant. Isso evita que uma conta
+      // ainda inativa receba o erro genérico "Tenant não autorizado".
+      const { data: bootProfile, error: bootProfileError } = await supabase
+        .from('profiles')
+        .select('active')
+        .eq('id', user.id)
+        .single();
+      if (bootProfileError) throw bootProfileError;
+      if (!bootProfile.active) throw new Error('Seu acesso aguarda ativação por um administrador.');
       const available = await listTenantMemberships();
       if (!available.length) throw new Error('Sua conta ainda não está vinculada a uma empresa ativa.');
       const activeTenantId = preferredTenantId(available);
@@ -142,7 +151,10 @@ export function CRMProvider({ children }: { children: ReactNode }) {
       if (rules.error) throw rules.error;
       setDb(await fetchDatabase(data.role === 'admin'));
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      const message = e instanceof Error ? e.message : String(e);
+      setError(message.includes('Tenant não autorizado') || message.includes('Tenant nÃ£o autorizado')
+        ? 'Não foi possível selecionar uma empresa ativa. Confirme se seu usuário está ativo e possui vínculo ativo com uma empresa.'
+        : message);
     } finally {
       setLoading(false);
     }

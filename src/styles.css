@@ -2956,6 +2956,8 @@ body { background: var(--platform-canvas); color: var(--platform-ink); }
 .public-landing { min-height: 100dvh; background: #f6f8f4; color: var(--platform-ink); }
 .landing-nav { height: 78px; max-width: 1240px; margin: 0 auto; padding: 0 28px; display: flex; align-items: center; justify-content: space-between; gap: 26px; }
 .landing-wordmark { display: flex; align-items: center; gap: 10px; font-size: .72rem; letter-spacing: .22em; font-weight: 750; }
+.landing-wordmark > span:last-child { font-size: 0; }
+.landing-wordmark > span:last-child::after { content: 'EJUVV VÉRTICE'; font-size: .72rem; }
 .landing-mark { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 9px; background: var(--platform-ink); color: #d6ebb3; letter-spacing: 0; }
 .landing-nav nav { display: flex; gap: 28px; margin-left: auto; }
 .landing-nav nav a { color: #708071; font-size: .82rem; text-decoration: none; }

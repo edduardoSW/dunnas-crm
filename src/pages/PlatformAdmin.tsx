@@ -45,7 +45,7 @@ export function PlatformAdmin({ onSignOut }: { onSignOut: () => Promise<void> })
   const title = nav.find(([id]) => id === page)?.[1] || 'Visão geral';
   return <div className={`platform-shell ${collapsed ? 'platform-sidebar-collapsed' : ''}`}>
     <aside className={`platform-sidebar ${mobile ? 'open' : ''}`}>
-      <div className="platform-brand"><div className="platform-mark">E</div><div><strong>EJUVV</strong><span>Administração SaaS</span></div></div>
+      <div className="platform-brand"><div className="platform-mark">V</div><div><strong>EJUVV Vértice</strong><span>Administração SaaS</span></div></div>
       <div className="platform-context"><ShieldCheck size={16} /><span>Control plane</span></div>
       <button className="platform-collapse" aria-label={collapsed ? 'Expandir menu' : 'Recolher menu'} onClick={() => setCollapsed((value) => !value)}>{collapsed ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}</button>
       <nav>{nav.map(([id, label, Icon]) => <button key={id} className={page === id ? 'active' : ''} onClick={() => { setPage(id); setMobile(false); }}><Icon size={17} /><span>{label}</span></button>)}</nav>
@@ -53,7 +53,7 @@ export function PlatformAdmin({ onSignOut }: { onSignOut: () => Promise<void> })
     </aside>
     {mobile && <button className="platform-overlay" aria-label="Fechar menu" onClick={() => setMobile(false)} />}
     <main className="platform-main">
-      <header className="platform-topbar"><button className="platform-mobile-menu" aria-label="Abrir menu" onClick={() => setMobile(true)}><Menu size={20} /></button><div><span>EJUVV / Administração</span><h1>{title}</h1></div><div className="platform-top-actions"><span className="platform-user"><UserRound size={16} />{profile?.name || 'Superadministrador'}</span><Button variant="ghost" size="icon" aria-label="Atualizar painel" disabled={loading} onClick={() => void refresh()}><RefreshCw size={17} className={loading ? 'spin' : ''} /></Button></div></header>
+      <header className="platform-topbar"><button className="platform-mobile-menu" aria-label="Abrir menu" onClick={() => setMobile(true)}><Menu size={20} /></button><div><span>EJUVV Vértice / Administração</span><h1>{title}</h1></div><div className="platform-top-actions"><span className="platform-user"><UserRound size={16} />{profile?.name || 'Superadministrador'}</span><Button variant="ghost" size="icon" aria-label="Atualizar painel" disabled={loading} onClick={() => void refresh()}><RefreshCw size={17} className={loading ? 'spin' : ''} /></Button></div></header>
       {error && <div className="platform-error"><CircleAlert size={17} />{error}<Button size="sm" variant="outline" onClick={() => void refresh()}>Tentar novamente</Button></div>}
       {loading ? <div className="platform-loading"><div /><div /><div /></div> : <>
         {page === 'overview' && <Overview data={data} finance={commercial.finance} subscriptions={commercial.subscriptions} active={active} suspended={suspended} archived={archived} activeUsers={activeUsers} onNavigate={setPage} />}

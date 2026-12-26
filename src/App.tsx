@@ -283,7 +283,7 @@ export default function App() {
             >
               <Menu size={21} />
             </button>
-            <span>Dunnas</span>
+            <span>{displayName}</span>
             <ChevronRight size={13} />
             <strong>{title}</strong>
           </div>
@@ -499,7 +499,7 @@ export default function App() {
           open
           onOpenChange={setHelp}
           title="Do primeiro contato ao próximo ambiente"
-          description="Um fluxo simples para organizar a operação da Dunnas."
+          description="Um fluxo simples para organizar a operação comercial da sua empresa."
         >
           <ol className="guide-list">
             <li>
@@ -593,7 +593,7 @@ function Login({ admin = false }: { admin?: boolean }) {
         <div className="brand">
           <div>
             <span className="brand-name">
-              PLATAFORMA<span className="brand-dot">.</span>
+              VÉRTICE<span className="brand-dot">.</span>
             </span>
             <span className="brand-sub">GESTÃO COMERCIAL</span>
           </div>

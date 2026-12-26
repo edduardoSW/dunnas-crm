@@ -24,7 +24,8 @@ export async function listTenantMemberships(): Promise<TenantMembership[]> {
     .from('tenant_memberships')
     .select('tenant_id,role,status,tenant:tenants(id,slug,name,status,timezone)')
     .eq('user_id', (await supabase.auth.getUser()).data.user?.id || '')
-    .eq('status', 'active');
+    .eq('status', 'active')
+    .eq('tenant.status', 'active');
   if (error) throw error;
   return (data || []) as TenantMembership[];
 }
