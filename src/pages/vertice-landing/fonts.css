@@ -1,0 +1,3 @@
+/* The two namespaced faces are the only global CSS contributed by the public page. */
+@font-face{font-family:VerticeDM;src:url('/assets/vertice/DMSans_400Regular.ttf') format('truetype');font-weight:400;font-display:swap}
+@font-face{font-family:VerticeDM;src:url('/assets/vertice/DMSans_700Bold.ttf') format('truetype');font-weight:700;font-display:swap}

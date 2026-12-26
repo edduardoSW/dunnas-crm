@@ -53,6 +53,7 @@ import {
 } from './pages/Operations';
 import { ConversationCenter } from './components/ConversationCenter';
 import { PlatformAdmin } from './pages/PlatformAdmin';
+import PublicLandingV3 from './pages/vertice-landing/PublicLandingV3';
 import { loadPublicPlans, type PublicPlan } from './services/publicCatalog';
 const groups = [
   {
@@ -169,7 +170,7 @@ export default function App() {
   if (!profile)
     return (
       <>
-        {!adminRoute && !showLogin ? <PublicLandingRD onLogin={() => setShowLogin(true)} /> : <Login admin={adminRoute} />}
+        {!adminRoute && !showLogin ? <PublicLandingV3 onLogin={() => setShowLogin(true)} /> : <Login admin={adminRoute} />}
         {error && (
           <div className="auth-error" role="alert">
             {error}
