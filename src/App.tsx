@@ -107,6 +107,7 @@ export default function App() {
     [newCustomer, setNewCustomer] = useState(false), [calculator,setCalculator]=useState(false),
     [help, setHelp] = useState(false),
     [recovery, setRecovery] = useState(false),
+    [showLogin, setShowLogin] = useState(false),
     [password, setPassword] = useState('');
   useEffect(() => {
     if (!supabase) return;
@@ -162,12 +163,12 @@ export default function App() {
     unread = db.notifications.filter((n) => !n.read),
     title = groups.flatMap((g) => g.items).find((i) => i.id === page)?.label || 'Visão geral',
     logo = tenantExperience?.published?.theme?.logo || db.settings.find((s) => s.name === 'brand_logo_url')?.value,
-    displayName = tenantExperience?.published?.theme?.trade_name || tenant?.name || 'Dunnas Planejados';
+    displayName = tenantExperience?.published?.theme?.trade_name || tenant?.name || 'Sua empresa';
   if (platformAdmin) return <PlatformAdmin onSignOut={signOut} />;
   if (!profile)
     return (
       <>
-        <Login admin={adminRoute} />
+        {!adminRoute && !showLogin ? <PublicLanding onLogin={() => setShowLogin(true)} /> : <Login admin={adminRoute} />}
         {error && (
           <div className="auth-error" role="alert">
             {error}
@@ -185,13 +186,13 @@ export default function App() {
       <aside className={`sidebar ${mobile ? 'mobile-open' : ''}`}>
         <div className="brand">
           {logo && /^https:\/\//.test(logo) ? (
-            <img src={logo} alt="Dunnas Planejados" />
+            <img src={logo} alt={displayName} />
           ) : (
             <div>
               <span className="brand-name">
-                DUNNAS<span className="brand-dot">.</span>
+                {displayName.toUpperCase()}<span className="brand-dot">.</span>
               </span>
-              <span className="brand-sub">PLANEJADOS</span>
+              <span className="brand-sub">GESTÃO COMERCIAL</span>
             </div>
           )}
           <button
@@ -203,10 +204,10 @@ export default function App() {
           </button>
         </div>
         <div className="workspace-label">
-          <span className="workspace-symbol">D</span>
+          <span className="workspace-symbol">{displayName.slice(0, 1).toUpperCase()}</span>
           <div>
             <strong>Gestão comercial</strong>
-            <span>Dunnas Planejados</span>
+            <span>{displayName}</span>
           </div>
         </div>
         <nav>
@@ -382,7 +383,7 @@ export default function App() {
           )}
           <footer className="app-footer">
             <span>
-              DUNNAS <span>·</span> Feito para transformar possibilidades em ambientes.
+              {displayName} <span>·</span> Feito para transformar possibilidades em ambientes.
             </span>
             <span>Gestão comercial</span>
           </footer>
@@ -561,6 +562,15 @@ export default function App() {
     </div>
   );
 }
+function PublicLanding({ onLogin }: { onLogin: () => void }) {
+  const features = [
+    ['01', 'Funil com contexto', 'Acompanhe cada oportunidade, próxima atividade e histórico sem perder o fio da conversa.'],
+    ['02', 'Projetos que avançam', 'Conecte clientes, ambientes, materiais e orçamentos em um fluxo único.'],
+    ['03', 'Decisões com clareza', 'Indicadores operacionais e relatórios úteis para a rotina comercial.'],
+  ];
+  return <div className="public-landing"><header className="landing-nav"><div className="landing-wordmark"><span className="landing-mark">E</span><span>PLATAFORMA</span></div><nav><a href="#recursos">Recursos</a><a href="#como-funciona">Como funciona</a><a href="#planos">Planos</a></nav><Button variant="outline" onClick={onLogin}>Acessar plataforma</Button></header><main className="landing-main"><section className="landing-hero"><div className="landing-hero-copy"><span className="eyebrow">GESTÃO COMERCIAL PARA OPERAÇÕES CONSULTIVAS</span><h1>Mais contexto para cada conversa. Mais clareza para cada decisão.</h1><p>Uma plataforma para organizar vendas, projetos e relacionamento em um ambiente que se adapta à sua empresa.</p><div className="landing-actions"><Button onClick={onLogin}>Entrar na plataforma</Button><a className="landing-text-link" href="#recursos">Conhecer recursos <ChevronRight size={16} /></a></div><div className="landing-proof"><span className="landing-proof-dot" /><span>Dados reais da sua operação, com acesso por perfil e empresa.</span></div></div><div className="landing-visual" aria-label="Prévia visual do painel comercial"><div className="landing-window-bar"><span /><span /><span /><small>visão geral</small></div><div className="landing-window-content"><div className="landing-mini-sidebar"><i /><i /><i /><i /></div><div className="landing-mini-body"><div className="landing-mini-heading"><span /><span /></div><div className="landing-mini-metrics"><i /><i /><i /></div><div className="landing-mini-chart"><b /><b /><b /><b /><b /></div><div className="landing-mini-list"><i /><i /><i /></div></div></div><div className="landing-orbit landing-orbit-one" /><div className="landing-orbit landing-orbit-two" /></div></section><section className="landing-feature-strip" id="recursos">{features.map(([number, title, description]) => <article key={number}><span>{number}</span><h2>{title}</h2><p>{description}</p></article>)}</section><section className="landing-editorial" id="como-funciona"><div><span className="eyebrow">UM ESPAÇO DE TRABALHO, NÃO MAIS UMA PLANILHA</span><h2>Da primeira conversa ao orçamento, o contexto permanece junto.</h2></div><p>Organize a rotina sem criar barreiras entre comercial, atendimento e projetos. Cada empresa define sua identidade, seus módulos e seu jeito de trabalhar.</p></section><section className="landing-plans" id="planos"><div><span className="eyebrow">PLANOS CONFIGURÁVEIS</span><h2>Comece com o essencial. Expanda quando fizer sentido.</h2></div><div className="landing-plan-list"><article><strong>Essencial</strong><span>CRM, agenda e indicadores básicos.</span></article><article className="featured"><strong>Completo</strong><span>IA, follow-ups, integrações e relatórios avançados.</span></article><article><strong>Pro</strong><span>Projetos, materiais e orçamentos em PDF.</span></article></div><p className="landing-note">Preços e limites são configurados pela administração da plataforma.</p></section></main><footer className="landing-footer"><span>Plataforma de gestão comercial</span><span>Construída para crescer com cada empresa.</span></footer></div>;
+}
+
 function Login({ admin = false }: { admin?: boolean }) {
   const { startDemo, loading } = useCRM();
   const [email, setEmail] = useState(''),
@@ -583,9 +593,9 @@ function Login({ admin = false }: { admin?: boolean }) {
         <div className="brand">
           <div>
             <span className="brand-name">
-              {admin ? 'PLATAFORMA' : 'DUNNAS'}<span className="brand-dot">.</span>
+              PLATAFORMA<span className="brand-dot">.</span>
             </span>
-            <span className="brand-sub">PLANEJADOS</span>
+            <span className="brand-sub">GESTÃO COMERCIAL</span>
           </div>
         </div>
         <div className="login-story-content">
@@ -616,7 +626,7 @@ function Login({ admin = false }: { admin?: boolean }) {
           <br />
           possibilidades?
         </h2>
-        <p>{admin ? 'Acesse o controle administrativo da plataforma.' : 'Acesse a operação comercial da Dunnas Planejados.'}</p>
+        <p>{admin ? 'Acesse o controle administrativo da plataforma.' : 'Acesse o ambiente comercial da sua empresa.'}</p>
         {supabase ? (
           <form onSubmit={login}>
             <label className="field">
