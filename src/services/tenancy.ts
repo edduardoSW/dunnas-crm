@@ -45,7 +45,10 @@ export async function selectTenant(tenantId: string): Promise<Tenant> {
 
 export async function isPlatformAdminUser(userId: string): Promise<boolean> {
   if (!supabase) return false;
-  const { data, error } = await (supabase as any).from('platform_memberships').select('role').eq('user_id', userId).eq('role', 'platform_admin').maybeSingle();
+  // A decisão é tomada pelo Postgres com auth.uid(), nunca por um usuário
+  // informado pelo cliente.
+  void userId;
+  const { data, error } = await (supabase as any).rpc('is_platform_admin');
   if (error) throw error;
-  return Boolean(data);
+  return data === true;
 }

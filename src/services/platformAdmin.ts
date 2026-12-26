@@ -36,6 +36,9 @@ export type PlatformData = { tenants: PlatformTenant[]; users: PlatformUser[]; a
 export type PlanFeature = { key: string; enabled: boolean };
 export type PlanLimit = { key: string; value: number };
 export type PlatformPlan = { id: string; code: string; name: string; description: string; active: boolean; monthly_price: number | null; discount_percent: number; max_users: number | null; max_admins: number | null; max_sellers: number | null; features: PlanFeature[]; limits: PlanLimit[] };
+export type TenantCommercialOverride = { tenant_id: string; features: PlanFeature[]; limits: PlanLimit[] };
+export type PlatformSupportTicket = { id: string; tenant_id: string | null; requester_id: string | null; assignee_id: string | null; subject: string; description: string; category: string; priority: string; status: string; created_at: string; updated_at: string; resolved_at: string | null; tenant?: { name: string; slug: string } };
+export type PlatformOperationsSummary = { open_tickets: number; critical_incidents: number; failed_integrations: number; security_events_24h: number; tenants_without_subscription: number };
 export type PlatformAddon = { id: string; code: string; name: string; description: string; billing_type: 'recurring' | 'one_time'; unit_price: number; active: boolean };
 export type PlatformSubscription = { id: string; tenant_id: string; plan_id: string; status: string; contracted_at: string; trial_ends_at: string | null; current_period_start: string | null; current_period_end: string | null; monthly_price: number; discount_percent: number; tenant?: { name: string; slug: string }; plan?: { name: string; code: string } };
 export type PlatformPayment = { id: string; subscription_id: string; due_at: string; paid_at: string | null; amount: number; status: string; external_reference: string | null };
@@ -93,17 +96,47 @@ export async function setPlatformUserStatus(userId: string, active: boolean) {
 
 export async function loadCommercialData(filters: { from?: string | null; to?: string | null; tenant?: string | null; plan?: string | null; status?: string | null } = {}) {
   const db = client();
-  const [plans, features, limits, addons, subscriptions, payments, history, finance] = await Promise.all([
+  const [plans, features, limits, addons, subscriptions, payments, history, finance, overrides, overrideLimits] = await Promise.all([
     db.from('saas_plans').select('*').order('name'),
     db.from('saas_plan_features').select('*'), db.from('saas_plan_limits').select('*'), db.from('saas_addons').select('*').order('name'),
     db.from('saas_subscriptions').select('*,tenant:tenants(name,slug),plan:saas_plans(name,code)').order('created_at', { ascending: false }),
     db.from('saas_subscription_payments').select('*').order('due_at', { ascending: false }).limit(200),
     db.from('saas_subscription_history').select('*,actor:profiles(name)').order('created_at', { ascending: false }).limit(200),
     db.rpc('platform_finance_summary', { p_from: filters.from || null, p_to: filters.to || null, p_tenant: filters.tenant || null, p_plan: filters.plan || null, p_status: filters.status || null }),
+    db.from('saas_tenant_entitlements').select('*'), db.from('saas_tenant_limit_overrides').select('*'),
   ]);
-  for (const result of [plans, features, limits, addons, subscriptions, payments, history, finance]) if (result.error) throw new Error(result.error.message);
+  for (const result of [plans, features, limits, addons, subscriptions, payments, history, finance, overrides, overrideLimits]) if (result.error) throw new Error(result.error.message);
   const preparedPlans = (plans.data || []).map((plan: any) => ({ ...plan, features: (features.data || []).filter((item: any) => item.plan_id === plan.id).map((item: any) => ({ key: item.feature_key, enabled: item.enabled })), limits: (limits.data || []).filter((item: any) => item.plan_id === plan.id).map((item: any) => ({ key: item.limit_key, value: Number(item.limit_value) })) }));
-  return { plans: preparedPlans as PlatformPlan[], addons: (addons.data || []) as PlatformAddon[], subscriptions: (subscriptions.data || []) as PlatformSubscription[], payments: (payments.data || []) as PlatformPayment[], history: history.data || [], finance: (finance.data?.[0] || { mrr: 0, arr: 0, average_ticket: 0, active_subscriptions: 0, delinquent_subscriptions: 0, canceled_subscriptions: 0, contracting_tenants: 0, expected_amount: 0, received_amount: 0, pending_amount: 0 }) as FinanceSummary };
+  const overrideTenants = new Set([...(overrides.data || []).map((item: any) => item.tenant_id), ...(overrideLimits.data || []).map((item: any) => item.tenant_id)]);
+  const commercialOverrides = [...overrideTenants].map((tenant_id) => ({ tenant_id, features: (overrides.data || []).filter((item: any) => item.tenant_id === tenant_id).map((item: any) => ({ key: item.feature_key, enabled: item.enabled })), limits: (overrideLimits.data || []).filter((item: any) => item.tenant_id === tenant_id).map((item: any) => ({ key: item.limit_key, value: Number(item.limit_value) })) }));
+  return { plans: preparedPlans as PlatformPlan[], addons: (addons.data || []) as PlatformAddon[], subscriptions: (subscriptions.data || []) as PlatformSubscription[], payments: (payments.data || []) as PlatformPayment[], history: history.data || [], overrides: commercialOverrides as TenantCommercialOverride[], finance: (finance.data?.[0] || { mrr: 0, arr: 0, average_ticket: 0, active_subscriptions: 0, delinquent_subscriptions: 0, canceled_subscriptions: 0, contracting_tenants: 0, expected_amount: 0, received_amount: 0, pending_amount: 0 }) as FinanceSummary };
+}
+
+export async function saveTenantCommercialOverride(input: TenantCommercialOverride) {
+  const { error } = await client().rpc('platform_save_tenant_entitlements', { p_tenant: input.tenant_id, p_features: input.features, p_limits: input.limits });
+  if (error) throw new Error(error.message);
+}
+
+export async function loadPlatformOperations() {
+  const db = client();
+  const [tickets, security, summary] = await Promise.all([
+    db.from('platform_support_tickets').select('*,tenant:tenants(name,slug)').order('created_at', { ascending: false }).limit(200),
+    db.from('platform_security_events').select('*,actor:profiles(name),tenant:tenants(name,slug)').order('created_at', { ascending: false }).limit(200),
+    db.rpc('platform_operations_summary'),
+  ]);
+  for (const result of [tickets, security, summary]) if (result.error) {
+    // Compatibilidade durante a janela entre o deploy do front-end e a aplicação
+    // da migration remota: os módulos ficam vazios, nunca com dados fictícios.
+    if (result.error.code === 'PGRST202' || result.error.code === '42P01' || result.error.code === 'PGRST205') return { tickets: [], security: [], summary: { open_tickets: 0, critical_incidents: 0, failed_integrations: 0, security_events_24h: 0, tenants_without_subscription: 0 } as PlatformOperationsSummary };
+    throw new Error(result.error.message);
+  }
+  return { tickets: (tickets.data || []) as PlatformSupportTicket[], security: security.data || [], summary: (summary.data?.[0] || { open_tickets: 0, critical_incidents: 0, failed_integrations: 0, security_events_24h: 0, tenants_without_subscription: 0 }) as PlatformOperationsSummary };
+}
+
+export async function savePlatformSupportTicket(input: Omit<PlatformSupportTicket, 'tenant' | 'created_at' | 'updated_at' | 'resolved_at' | 'requester_id'>) {
+  const { data, error } = await client().rpc('platform_save_support_ticket', { p_id: input.id || null, p_tenant: input.tenant_id, p_subject: input.subject, p_description: input.description, p_category: input.category, p_priority: input.priority, p_status: input.status, p_assignee: input.assignee_id });
+  if (error) throw new Error(error.message);
+  return data as PlatformSupportTicket;
 }
 
 export async function savePlatformPlan(input: Omit<PlatformPlan, 'features' | 'limits'> & { id: string | null; features: PlanFeature[]; limits: PlanLimit[] }) {

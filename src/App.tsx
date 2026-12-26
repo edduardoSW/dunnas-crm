@@ -94,6 +94,7 @@ const groups = [
 const sellerRestrictedPages = ['operations', 'campaigns', 'reports', 'settings', 'profiles', 'financial', 'business'];
 export default function App() {
   const { db, profile, demo, tenant, memberships, platformAdmin, tenantExperience, loading, error, refresh, switchTenant, signOut, save, resetDemo, switchDemoProfile } = useCRM();
+  const adminRoute = window.location.pathname === '/admin';
   const [page, setPage] = useState('overview'),
     [collapsed, setCollapsed] = useState(false),
     [mobile, setMobile] = useState(false),
@@ -131,6 +132,10 @@ export default function App() {
     if (profile?.role !== 'admin' && sellerRestrictedPages.includes(page)) setPage('overview');
   }, [profile?.role, page]);
   useEffect(() => {
+    if (platformAdmin && !adminRoute) window.history.replaceState({}, '', '/admin');
+    if (!platformAdmin && profile && adminRoute) window.history.replaceState({}, '', '/');
+  }, [adminRoute, platformAdmin, profile]);
+  useEffect(() => {
     const handler = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
         e.preventDefault();
@@ -161,7 +166,7 @@ export default function App() {
   if (!profile)
     return (
       <>
-        <Login />
+        <Login admin={adminRoute} />
         {error && (
           <div className="auth-error" role="alert">
             {error}
@@ -555,7 +560,7 @@ export default function App() {
     </div>
   );
 }
-function Login() {
+function Login({ admin = false }: { admin?: boolean }) {
   const { startDemo, loading } = useCRM();
   const [email, setEmail] = useState(''),
     [password, setPassword] = useState(''),
@@ -576,13 +581,13 @@ function Login() {
         <div className="brand">
           <div>
             <span className="brand-name">
-              DUNNAS<span className="brand-dot">.</span>
+              {admin ? 'PLATAFORMA' : 'DUNNAS'}<span className="brand-dot">.</span>
             </span>
             <span className="brand-sub">PLANEJADOS</span>
           </div>
         </div>
         <div className="login-story-content">
-          <span className="eyebrow">GESTÃO COMERCIAL</span>
+          <span className="eyebrow">{admin ? 'CONTROLE DA PLATAFORMA' : 'GESTÃO COMERCIAL'}</span>
           <h1>
             Cada ambiente começa
             <br />
@@ -609,7 +614,7 @@ function Login() {
           <br />
           possibilidades?
         </h2>
-        <p>Acesse a operação comercial da Dunnas Planejados.</p>
+        <p>{admin ? 'Acesse o controle administrativo da plataforma.' : 'Acesse a operação comercial da Dunnas Planejados.'}</p>
         {supabase ? (
           <form onSubmit={login}>
             <label className="field">

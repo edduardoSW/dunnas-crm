@@ -75,7 +75,7 @@ await check('attendant can register a customer and project', async () => {
   await asUser(attendant);
   assert.equal((await pg.query('select public.current_tenant_id() as id')).rows[0].id, tenantA);
   await pg.exec(
-    `insert into customers(id,name,phone,responsible_id) values('${customer}','Cliente','5581999999999','${attendant}');insert into projects(id,name,customer_id,responsible_id) values('${project}','Projeto','${customer}','${attendant}');`,
+    `insert into customers(id,name,phone,responsible_id) values('${customer}','Cliente','5581999999999','${attendant}');`,
   );
   assert.equal((await pg.query('select * from customers')).rows.length, 1);
 });
@@ -110,17 +110,30 @@ await check('platform admin manages tenants through audited RPCs without commerc
 });
 await check('commercial catalog, subscription, feature and usage limits are server controlled', async () => {
   await asUser(platformAdmin, 'authenticated', '');
-  const plan = (await pg.query(`select * from platform_save_plan(null,'test_plan','Plano de teste','',100,0,4,1,3,true,'[{"key":"crm","enabled":true}]','[{"key":"monthly_contacts","value":2}]')`)).rows[0];
+  const plan = (await pg.query(`select * from platform_save_plan(null,'test_plan','Plano de teste','',100,0,4,1,3,true,'[{"key":"crm","enabled":true},{"key":"projects","enabled":true},{"key":"quotes_pdf","enabled":true},{"key":"follow_ups","enabled":true},{"key":"ai_assistant","enabled":true}]','[{"key":"monthly_contacts","value":2},{"key":"ai_messages_monthly","value":50},{"key":"ai_calls_monthly","value":0}]')`)).rows[0];
   const subscription = (await pg.query(`select * from platform_save_subscription(null,'${tenantA}','${plan.id}','active',now(),null,current_date,current_date+30,100,0)`)).rows[0];
   assert.equal(subscription.tenant_id, tenantA);
+  await asUser(attendant);
+  await pg.exec(`insert into projects(id,name,customer_id,responsible_id) values('${project}','Projeto','${customer}','${attendant}');`);
+  await asUser(platformAdmin, 'authenticated', '');
   const finance = (await pg.query('select * from platform_finance_summary()')).rows[0];
   assert.ok(Number(finance.mrr) >= 100);
   await asUser(attendant);
   assert.equal((await pg.query("select tenant_feature_enabled('crm') as enabled")).rows[0].enabled, true);
   assert.equal(Number((await pg.query("select consume_tenant_usage('monthly_contacts',2) as used")).rows[0].used), 2);
   await denied("select consume_tenant_usage('monthly_contacts',1)", /Limite atingido/);
+  await asUser(platformAdmin, 'authenticated', '');
+  const essential = (await pg.query("select id from saas_plans where code='essential'")).rows[0].id;
+  await pg.query(`select platform_save_subscription('${subscription.id}','${tenantA}','${plan.id}','suspended',now(),null,current_date,current_date+30,100,0)`);
+  await asUser(attendant);
+  assert.equal((await pg.query("select tenant_feature_enabled('crm') as enabled")).rows[0].enabled, false);
+  await asUser(platformAdmin, 'authenticated', '');
+  await pg.query(`select platform_save_subscription('${subscription.id}','${tenantA}','${plan.id}','active',now(),null,current_date,current_date+30,100,0)`);
+  await pg.query(`select platform_save_subscription(null,'${tenantB}','${essential}','active',now(),null,current_date,current_date+30,487,0)`);
   await asUser(userB, 'authenticated', tenantB);
   assert.equal((await pg.query('select * from saas_subscriptions')).rows.length, 0);
+  await pg.exec(`insert into customers(id,name,phone,responsible_id) values('00000000-0000-4000-8000-000000000008','Cliente B','5581999999998','${userB}')`);
+  await denied(`insert into projects(name,customer_id,responsible_id) values('Projeto B','00000000-0000-4000-8000-000000000008','${userB}')`, /Funcionalidade não contratada/);
   await denied("select * from platform_save_plan(null,'blocked_plan','Bloqueado','',10,0,1,1,0,true,'[]','[]')", /Acesso negado/);
 });
 await check('onboarding and tenant experience remain isolated with draft publishing', async () => {
