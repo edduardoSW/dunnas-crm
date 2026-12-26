@@ -1,9 +1,17 @@
 @import 'tailwindcss';
+@font-face {
+  font-family: 'Geist';
+  src: url('https://cdn.jsdelivr.net/npm/geist@1.3.1/dist/fonts/geist-sans/Geist-Variable.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+}
 @theme {
-  --font-sans: 'Segoe UI', Inter, Arial, sans-serif;
+  --font-sans: 'Geist', ui-sans-serif, system-ui, sans-serif;
 }
 :root {
-  font-family: 'Segoe UI', Inter, Arial, sans-serif;
+  --font-platform: 'Geist', ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--font-platform);
   color: #30332d;
   background: #f7f8f4;
   font-synthesis: none;
@@ -2892,6 +2900,18 @@ tbody tr:hover {
 @media (max-width:1000px){.landing-rebuild-hero{grid-template-columns:1fr;padding-top:58px}.landing-rebuild-showcase{max-width:760px;width:100%;margin:auto}.landing-rebuild-section-intro,.landing-rebuild-capabilities-head,.landing-rebuild-plans-intro{grid-template-columns:1fr 1.5fr}.landing-rebuild-section-intro>p:last-child,.landing-rebuild-capabilities-head>p:last-child,.landing-rebuild-plans-intro>p:last-child{grid-column:2}.landing-rebuild-solutions{gap:45px}.landing-rebuild-nav nav{gap:14px}}
 @media (max-width:700px){.landing-rebuild-nav{height:68px;padding:0 18px}.landing-rebuild-nav nav{display:none}.landing-rebuild-nav-actions{gap:9px}.landing-rebuild-nav-actions .landing-rebuild-button{padding:11px 12px;font-size:11px}.landing-rebuild-hero{display:block;padding:57px 20px 45px;min-height:0}.landing-rebuild-hero h1{font-size:clamp(3rem,12vw,4.3rem)}.landing-rebuild-lede{font-size:15px}.landing-rebuild-hero-actions{align-items:flex-start;flex-direction:column;gap:20px}.landing-rebuild-caption{margin-top:32px}.landing-rebuild-showcase{margin-top:48px}.landing-rebuild-ui-body{min-height:260px;grid-template-columns:31px 1fr}.landing-rebuild-ui-body aside{gap:17px}.landing-rebuild-ui-content{padding:17px 13px}.landing-rebuild-ui-heading strong{font-size:14px}.landing-rebuild-ui-heading>b{padding:7px;font-size:8px}.landing-rebuild-ui-metrics{gap:5px;margin-top:16px}.landing-rebuild-ui-metrics>span{padding:8px}.landing-rebuild-ui-metrics strong{font-size:14px}.landing-rebuild-ui-grid{grid-template-columns:1fr;gap:5px}.landing-rebuild-ui-next{display:none}.landing-rebuild-ui-pipeline{padding:9px}.landing-rebuild-ui-search{display:none}.landing-rebuild-marquee{padding:20px;gap:13px;overflow:hidden;white-space:nowrap}.landing-rebuild-marquee i{min-width:20px}.landing-rebuild-marquee b{font-size:8px}.landing-rebuild-product,.landing-rebuild-solutions{padding:70px 20px}.landing-rebuild-section-intro,.landing-rebuild-capabilities-head,.landing-rebuild-plans-intro{display:block}.landing-rebuild-section-intro h2,.landing-rebuild-capabilities-head h2,.landing-rebuild-plans h2{font-size:2.85rem;margin-bottom:20px}.landing-rebuild-section-intro>p:last-child,.landing-rebuild-capabilities-head>p:last-child,.landing-rebuild-plans-intro>p:last-child{margin-top:20px}.landing-rebuild-journey{grid-template-columns:repeat(3,1fr);gap:17px;margin-top:47px}.landing-rebuild-journey-line{display:none}.landing-rebuild-journey-step{padding-top:32px;border-top:1px solid #9fc2c2}.landing-rebuild-journey-step small{top:-9px}.landing-rebuild-journey-step b{font-size:13px}.landing-rebuild-capabilities{padding:70px 20px}.landing-rebuild-feature-grid{grid-template-columns:1fr;gap:12px}.landing-rebuild-feature{min-height:0;padding:23px}.landing-rebuild-feature .feature-copy{margin-bottom:25px}.feature-kanban .demo-kanban{overflow:hidden}.kanban-columns{min-width:500px}.feature-projects .project-images img{height:115px}.landing-rebuild-solutions{display:block}.solutions-photo img{height:330px}.solutions-copy{margin-top:45px}.landing-rebuild-plans{padding:70px 20px;overflow:hidden}.landing-rebuild-plan-table{min-width:620px}.landing-rebuild-final{padding:70px 20px}.landing-rebuild-final h2{font-size:3rem}.landing-rebuild-footer{grid-template-columns:1fr 1fr;padding:50px 20px;gap:32px}.landing-rebuild-footer-brand{grid-column:1/-1}}
 @media (prefers-reduced-motion:reduce){.landing-rebuild-button{transition:none}}
+
+/* Typography system: Geist is the single platform face. */
+:root, body, button, input, select, textarea { font-family: var(--font-platform); }
+.landing-rebuild, .landing-rebuild * { font-family: var(--font-platform); }
+.landing-rebuild h1, .landing-rebuild h2, .landing-rebuild h3, .landing-rebuild p, .landing-rebuild a, .landing-rebuild button { letter-spacing: normal; }
+.landing-rebuild-hero h1 { max-width: 700px; font-size: clamp(3.5rem, 4.6vw, 4rem); font-weight: 560; line-height: 1.04; letter-spacing: -0.035em; }
+.landing-rebuild-hero h1 em { white-space: nowrap; }
+.landing-rebuild-lede { font-size: 17px; line-height: 1.55; }
+.landing-rebuild-kicker, .landing-rebuild-showcase-label, .landing-rebuild-brand small, .landing-rebuild-footer b { letter-spacing: .06em; }
+.landing-rebuild-section-intro h2, .landing-rebuild-capabilities-head h2, .landing-rebuild-solutions h2, .landing-rebuild-plans h2, .landing-rebuild-final h2 { letter-spacing: -0.035em; font-weight: 560; }
+.landing-rebuild-section-intro h2, .landing-rebuild-capabilities-head h2, .landing-rebuild-plans h2 { font-size: clamp(3rem, 4.2vw, 4rem); line-height: 1.05; }
+@media (max-width:700px){.landing-rebuild-hero h1{font-size:clamp(2.75rem,10vw,3.5rem);line-height:1.05}.landing-rebuild-hero h1 em{white-space:normal}.landing-rebuild-section-intro h2,.landing-rebuild-capabilities-head h2,.landing-rebuild-plans h2{font-size:2.8rem}}
 
 /* Operational labels and dates stay readable at every viewport size. */
 .nav-item, .help-link, .field > span, .stat-top, td, th, th button,
