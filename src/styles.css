@@ -2906,7 +2906,7 @@ tbody tr:hover {
 .landing-rebuild, .landing-rebuild * { font-family: var(--font-platform); }
 .landing-rebuild h1, .landing-rebuild h2, .landing-rebuild h3, .landing-rebuild p, .landing-rebuild a, .landing-rebuild button { letter-spacing: normal; }
 .landing-rebuild-hero h1 { max-width: 700px; font-size: clamp(3.5rem, 4.6vw, 4rem); font-weight: 560; line-height: 1.04; letter-spacing: -0.035em; }
-.landing-rebuild-hero h1 em { white-space: nowrap; }
+.landing-rebuild-hero h1 em { white-space: normal; }
 .landing-rebuild-lede { font-size: 17px; line-height: 1.55; }
 .landing-rebuild-kicker, .landing-rebuild-showcase-label, .landing-rebuild-brand small, .landing-rebuild-footer b { letter-spacing: .06em; }
 .landing-rebuild-section-intro h2, .landing-rebuild-capabilities-head h2, .landing-rebuild-solutions h2, .landing-rebuild-plans h2, .landing-rebuild-final h2 { letter-spacing: -0.035em; font-weight: 560; }
