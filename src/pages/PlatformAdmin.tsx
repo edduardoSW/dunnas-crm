@@ -51,7 +51,7 @@ export function PlatformAdmin({ onSignOut }: { onSignOut: () => Promise<void> })
   const title = nav.find(([id]) => id === page)?.[1] || 'Visão geral';
   return <div className={`platform-shell ${collapsed ? 'platform-sidebar-collapsed' : ''}`}>
     <aside className={`platform-sidebar ${mobile ? 'open' : ''}`}>
-      <div className="platform-brand"><div className="platform-mark">V</div><div><strong>EJUVV Vértice</strong><span>Administração SaaS</span></div></div>
+      <div className="platform-brand"><div className="platform-mark" aria-hidden="true">V</div><div><strong>Vértice</strong><span>by EJUVV · Administração</span></div></div>
       <div className="platform-context"><ShieldCheck size={16} /><span>Control plane</span></div>
       <button className="platform-collapse" aria-label={collapsed ? 'Expandir menu' : 'Recolher menu'} onClick={() => setCollapsed((value) => !value)}>{collapsed ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}</button>
       <nav>{navGroups.map((group) => <div className="platform-nav-group" key={group.label}><span className="platform-nav-label">{group.label}</span>{group.items.map(([id, label, Icon]) => <button key={id} className={page === id ? 'active' : ''} onClick={() => { setPage(id); setMobile(false); }}><Icon size={17} /><span>{label}</span></button>)}</div>)}</nav>

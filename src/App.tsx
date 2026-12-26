@@ -25,20 +25,18 @@ import {
   Plus,
   Menu,
   X,
-  Loader2,
   RefreshCw,
   CircleHelp,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useCRM } from './hooks/useCRM';
-import { supabase, demoAllowed } from './services/supabase';
+import { supabase } from './services/supabase';
 import { entities } from './lib/entities';
 import { initials, today } from './lib/utils';
 import { Button } from './components/ui/button';
 import { Dialog } from './components/ui/dialog';
 import { EntityForm } from './components/EntityForm';
 import { EntityTable, Empty } from './components/EntityTable';
-import { recordSecurityEvent } from './services/platformAdmin';
 import { RecordDetail } from './components/RecordDetail';
 import { Dashboard } from './pages/Dashboard';
 import { Pipeline } from './pages/Pipeline';
@@ -54,6 +52,7 @@ import {
 import { ConversationCenter } from './components/ConversationCenter';
 import { PlatformAdmin } from './pages/PlatformAdmin';
 import PublicLandingV3 from './pages/vertice-landing/PublicLandingV3';
+import VerticeLogin from './pages/VerticeLogin';
 import { loadPublicPlans, type PublicPlan } from './services/publicCatalog';
 const groups = [
   {
@@ -170,7 +169,7 @@ export default function App() {
   if (!profile)
     return (
       <>
-        {!adminRoute && !showLogin ? <PublicLandingV3 onLogin={() => setShowLogin(true)} /> : <Login admin={adminRoute} />}
+        {!adminRoute && !showLogin ? <PublicLandingV3 onLogin={() => setShowLogin(true)} /> : <VerticeLogin admin={adminRoute} onBack={() => setShowLogin(false)} />}
         {error && (
           <div className="auth-error" role="alert">
             {error}
@@ -192,9 +191,9 @@ export default function App() {
           ) : (
             <div>
               <span className="brand-name">
-                {displayName.toUpperCase()}<span className="brand-dot">.</span>
+                {displayName}<span className="brand-dot">.</span>
               </span>
-              <span className="brand-sub">GESTÃO COMERCIAL</span>
+              <span className="brand-sub">Vértice by EJUVV</span>
             </div>
           )}
           <button
@@ -571,135 +570,6 @@ function PublicLanding({ onLogin }: { onLogin: () => void }) {
     ['03', 'Decisões com clareza', 'Indicadores operacionais e relatórios úteis para a rotina comercial.'],
   ];
   return <div className="public-landing"><header className="landing-nav"><div className="landing-wordmark"><span className="landing-mark">E</span><span>PLATAFORMA</span></div><nav><a href="#recursos">Recursos</a><a href="#como-funciona">Como funciona</a><a href="#planos">Planos</a></nav><Button variant="outline" onClick={onLogin}>Acessar plataforma</Button></header><main className="landing-main"><section className="landing-hero"><div className="landing-hero-copy"><span className="eyebrow">GESTÃO COMERCIAL PARA OPERAÇÕES CONSULTIVAS</span><h1>Mais contexto para cada conversa. Mais clareza para cada decisão.</h1><p>Uma plataforma para organizar vendas, projetos e relacionamento em um ambiente que se adapta à sua empresa.</p><div className="landing-actions"><Button onClick={onLogin}>Entrar na plataforma</Button><a className="landing-text-link" href="#recursos">Conhecer recursos <ChevronRight size={16} /></a></div><div className="landing-proof"><span className="landing-proof-dot" /><span>Dados reais da sua operação, com acesso por perfil e empresa.</span></div></div><div className="landing-visual" aria-label="Prévia visual do painel comercial"><div className="landing-window-bar"><span /><span /><span /><small>visão geral</small></div><div className="landing-window-content"><div className="landing-mini-sidebar"><i /><i /><i /><i /></div><div className="landing-mini-body"><div className="landing-mini-heading"><span /><span /></div><div className="landing-mini-metrics"><i /><i /><i /></div><div className="landing-mini-chart"><b /><b /><b /><b /><b /></div><div className="landing-mini-list"><i /><i /><i /></div></div></div><div className="landing-orbit landing-orbit-one" /><div className="landing-orbit landing-orbit-two" /></div></section><section className="landing-feature-strip" id="recursos">{features.map(([number, title, description]) => <article key={number}><span>{number}</span><h2>{title}</h2><p>{description}</p></article>)}</section><section className="landing-editorial" id="como-funciona"><div><span className="eyebrow">UM ESPAÇO DE TRABALHO, NÃO MAIS UMA PLANILHA</span><h2>Da primeira conversa ao orçamento, o contexto permanece junto.</h2></div><p>Organize a rotina sem criar barreiras entre comercial, atendimento e projetos. Cada empresa define sua identidade, seus módulos e seu jeito de trabalhar.</p></section><section className="landing-plans" id="planos"><div><span className="eyebrow">PLANOS CONFIGURÁVEIS</span><h2>Comece com o essencial. Expanda quando fizer sentido.</h2></div><div className="landing-plan-list"><article><strong>Essencial</strong><span>CRM, agenda e indicadores básicos.</span></article><article className="featured"><strong>Completo</strong><span>IA, follow-ups, integrações e relatórios avançados.</span></article><article><strong>Pro</strong><span>Projetos, materiais e orçamentos em PDF.</span></article></div><p className="landing-note">Preços e limites são configurados pela administração da plataforma.</p></section></main><footer className="landing-footer"><span>Plataforma de gestão comercial</span><span>Construída para crescer com cada empresa.</span></footer></div>;
-}
-
-function Login({ admin = false }: { admin?: boolean }) {
-  const { startDemo, loading } = useCRM();
-  const [email, setEmail] = useState(''),
-    [password, setPassword] = useState(''),
-    [busy, setBusy] = useState(false),
-    [error, setError] = useState('');
-  async function login(e: React.FormEvent) {
-    e.preventDefault();
-    if (!supabase) return;
-    setBusy(true);
-    setError('');
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
-    if (!error) void recordSecurityEvent('auth.login_succeeded', null, 'info', { admin_route: admin }).catch(() => undefined);
-    if (error) setError('Não foi possível entrar. Confira o e-mail e a senha.');
-    setBusy(false);
-  }
-  return (
-    <div className="login-screen">
-      <div className="login-story">
-        <div className="brand">
-          <div>
-            <span className="brand-name">
-              VÉRTICE<span className="brand-dot">.</span>
-            </span>
-            <span className="brand-sub">GESTÃO COMERCIAL</span>
-          </div>
-        </div>
-        <div className="login-story-content">
-          <span className="eyebrow">{admin ? 'CONTROLE DA PLATAFORMA' : 'GESTÃO COMERCIAL'}</span>
-          <h1>
-            Cada ambiente começa
-            <br />
-            com uma boa conversa.
-          </h1>
-          <p>
-            Relacionamentos, ideias e projetos.
-            <br />
-            Tudo conectado, em um só lugar.
-          </p>
-          <div className="architectural-lines">
-            <span />
-            <span />
-            <span />
-            <span />
-          </div>
-        </div>
-        <span className="login-caption">Organização para criar. Inteligência para crescer.</span>
-      </div>
-      <div className="login-form">
-        <div className="eyebrow">BEM-VINDA À SUA CENTRAL</div>
-        <h2>
-          Vamos transformar
-          <br />
-          possibilidades?
-        </h2>
-        <p>{admin ? 'Acesse o controle administrativo da plataforma.' : 'Acesse o ambiente comercial da sua empresa.'}</p>
-        {supabase ? (
-          <form onSubmit={login}>
-            <label className="field">
-              <span>E-mail</span>
-              <input
-                type="email"
-                autoComplete="username"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-              />
-            </label>
-            <label className="field">
-              <span>Senha</span>
-              <input
-                type="password"
-                autoComplete="current-password"
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-              />
-            </label>
-            {error && (
-              <p className="error" role="alert">
-                {error}
-              </p>
-            )}
-            <Button type="submit" disabled={busy || loading}>
-              {(busy || loading) && <Loader2 size={17} className="spin" />}Entrar na minha conta
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              disabled={!email || busy}
-              onClick={async () => {
-                setBusy(true);
-                const { error } = await supabase!.auth.resetPasswordForEmail(email, {
-                  redirectTo: window.location.origin,
-                });
-                if (error) toast.error(error.message);
-                else toast.success('Se o e-mail estiver cadastrado, você receberá as instruções.');
-                setBusy(false);
-              }}
-            >
-              Esqueci minha senha
-            </Button>
-          </form>
-        ) : (
-          <div className="setup-message">
-            <ShieldCheck size={22} />
-            <div>
-              <strong>Seu CRM está pronto para configurar</strong>
-              <p>
-                Conecte seu projeto Supabase para ativar contas, dados compartilhados e documentos
-                privados. O passo a passo está no README do projeto.
-              </p>
-            </div>
-          </div>
-        )}
-        {demoAllowed && (
-          <div className="demo-entry">
-            <Button variant="outline" onClick={startDemo}>
-              Explorar demonstração
-            </Button>
-            <span>Ambiente separado, com dados fictícios.</span>
-          </div>
-        )}
-        <small className="login-footnote">Acesso exclusivo à equipe autorizada. Administradores EJUVV entram no painel central automaticamente.</small>
-      </div>
-    </div>
-  );
 }
 
 function PublicLandingPremium({ onLogin }: { onLogin: () => void }) {

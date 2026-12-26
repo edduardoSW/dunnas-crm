@@ -312,33 +312,33 @@ export function Dashboard({
               <AreaChart data={months} margin={{ top: 10, right: 16, bottom: 0, left: 0 }}>
                 <defs>
                   <linearGradient id="salesFill" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#8b9c76" stopOpacity={0.25} />
-                    <stop offset="100%" stopColor="#8b9c76" stopOpacity={0} />
+                    <stop offset="0%" stopColor="#78b3cc" stopOpacity={0.25} />
+                    <stop offset="100%" stopColor="#78b3cc" stopOpacity={0} />
                   </linearGradient>
                 </defs>
-                <CartesianGrid strokeDasharray="3 5" vertical={false} stroke="#eceee8" />
+                <CartesianGrid strokeDasharray="3 5" vertical={false} stroke="#e4ebef" />
                 <XAxis
                   dataKey="month"
                   tickLine={false}
                   axisLine={false}
-                  tick={{ fill: '#85867e', fontSize: 12 }}
+                  tick={{ fill: '#637889', fontSize: 12 }}
                 />
                 <YAxis
                   tickFormatter={(v) => `${v / 1000} mil`}
                   tickLine={false}
                   axisLine={false}
-                  tick={{ fill: '#85867e', fontSize: 12 }}
+                  tick={{ fill: '#637889', fontSize: 12 }}
                   width={55}
                 />
                 <Tooltip
                   formatter={(v) => money(v)}
-                  contentStyle={{ borderRadius: 12, border: '1px solid #e3e5dd' }}
+                  contentStyle={{ borderRadius: 12, border: '1px solid #dce5ec' }}
                 />
                 <Area
                   name="Vendas"
                   type="monotone"
                   dataKey="vendas"
-                  stroke="#748660"
+                  stroke="#215476"
                   strokeWidth={3}
                   fill="url(#salesFill)"
                 />
@@ -378,13 +378,13 @@ export function Dashboard({
                         style={{
                           width: `${(count / Math.max(1, m.open.length)) * 100}%`,
                           background: [
-                            '#626d53',
-                            '#7d896c',
-                            '#98a58a',
-                            '#b5bd9e',
-                            '#c9bea5',
-                            '#b5a17e',
-                            '#8c7759',
+                            '#204f70',
+                            '#377b9e',
+                            '#78b3cc',
+                            '#a6ccd9',
+                            '#dac29c',
+                            '#d6ab6a',
+                            '#94714b',
                           ][i % 7],
                         }}
                       />
@@ -522,7 +522,7 @@ export function Dashboard({
                       {interests.map((r, i) => (
                         <Cell
                           key={r.name}
-                          fill={['#778467', '#9ba58b', '#b9b8a2', '#b0a089', '#938572'][i]}
+                          fill={['#215476', '#78b3cc', '#a6ccd9', '#d6ab6a', '#94714b'][i]}
                         />
                       ))}
                     </Bar>

@@ -17,16 +17,25 @@ function renderCatalog(root:ShadowRoot,plans:PublicPlan[]){
     const plan=plans.find(p=>p.code===code);
     const price=card.querySelector<HTMLElement>('.price')!;
     const list=card.querySelector('.clean-list')!;
+    const memberPrice=card.querySelector<HTMLElement>('.member-price')!;
+    memberPrice.hidden=true;memberPrice.replaceChildren();
     price.replaceChildren();list.replaceChildren();
     if(!plan){card.dataset.unavailable='true';const strong=document.createElement('strong');strong.className='price-loading';strong.textContent='Sob consulta';price.append(strong);setText(card,'.seats','Disponibilidade a confirmar');continue;}
     delete card.dataset.unavailable;
     setText(card,'h3',plan.name);
     if(plan.description)setText(card,'p',plan.description);
-    if(plan.monthly_price!=null&&Number.isFinite(Number(plan.monthly_price))){
+    if(plan.monthly_price!=null&&Number.isFinite(Number(plan.monthly_price))&&Number(plan.monthly_price)>=0){
       const small=document.createElement('small'),strong=document.createElement('strong'),period=document.createElement('span');
       small.textContent='R$';strong.textContent=Number(plan.monthly_price).toLocaleString('pt-BR',{minimumFractionDigits:0,maximumFractionDigits:2});period.textContent='/mês';price.append(small,strong,period);
+      const seats=Number(plan.max_users);
+      if(Number.isInteger(seats)&&seats>0){
+        const amount=document.createElement('strong');
+        amount.textContent=(Number(plan.monthly_price)/seats).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+        memberPrice.append(amount,document.createTextNode(' / membro / mês'));
+        memberPrice.hidden=false;
+      }
     }else{const strong=document.createElement('strong');strong.className='price-loading';strong.textContent='Sob consulta';price.append(strong);}
-    setText(card,'.seats',plan.max_users==null?'Limite sob consulta':`Até ${plan.max_users} usuários`);
+    setText(card,'.seats',Number.isInteger(Number(plan.max_users))&&Number(plan.max_users)>0?`Até ${plan.max_users} usuários incluídos`:'Limite sob consulta');
     for(const [key,label] of Object.entries(featureLabels)){if(plan.features?.some(f=>f.key===key&&f.enabled)){const li=document.createElement('li');li.textContent=label;list.append(li);}}
   }
   const rows=[...root.querySelectorAll('[data-plan-table] tbody tr')];

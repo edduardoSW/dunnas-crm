@@ -4,6 +4,7 @@ import { Toaster } from 'sonner';
 import App from './App';
 import { CRMProvider } from './hooks/useCRM';
 import './styles.css';
+import './vertice-workspace.css';
 class ErrorBoundary extends React.Component<{ children: React.ReactNode }, { error: boolean }> {
   state = { error: false };
   static getDerivedStateFromError() {
