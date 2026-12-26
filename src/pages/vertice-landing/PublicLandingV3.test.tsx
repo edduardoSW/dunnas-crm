@@ -43,6 +43,24 @@ describe('landing Vértice V3',()=>{
    await waitFor(()=>expect(root.querySelector('[data-catalog="essential"] .price strong')?.textContent).toBe('427'));
    expect(root.querySelector<HTMLElement>('[data-catalog="essential"] .member-price')?.hidden).toBe(true);
  });
+ it('advances the active illustration with scroll and reverses when scrolling back',async()=>{
+   vi.mocked(loadPublicPlans).mockResolvedValue([]);
+   const {container}=render(<PublicLandingV3 onLogin={()=>{}}/>);
+   const root=container.querySelector('[data-public-landing]')!.shadowRoot!;
+   const steps=Array.from(root.querySelectorAll<HTMLElement>('.journey-step'));
+   const stage=root.querySelector<HTMLElement>('.journey-stage')!;
+   let offset=0;
+   const box=(top:number,height:number)=>({top,bottom:top+height,height,left:0,right:500,width:500,x:0,y:top,toJSON:()=>({})} as DOMRect);
+   vi.spyOn(stage,'getBoundingClientRect').mockImplementation(()=>box(92,500));
+   steps.forEach((step,i)=>vi.spyOn(step,'getBoundingClientRect').mockImplementation(()=>box(130+i*300-offset,280)));
+   for(const index of [0,1,2,3,2,0]){
+     offset=index*300;
+     fireEvent.scroll(window);
+     await waitFor(()=>expect(root.querySelector('.scene-counter')?.textContent).toBe(`0${index+1} / 04`));
+     expect(root.querySelector('.scene.is-active')?.getAttribute('data-scene-view')).toBe(String(index));
+     expect(root.querySelectorAll('.journey-step.active').length).toBe(1);
+   }
+ });
  it('does not advertise sample pricing when the catalog fails',async()=>{
    vi.mocked(loadPublicPlans).mockRejectedValue(new Error('indisponível'));
    const {container}=render(<PublicLandingV3 onLogin={()=>{}}/>);

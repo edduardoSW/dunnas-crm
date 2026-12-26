@@ -176,3 +176,12 @@
   .app-shell.sidebar-collapsed .nav-item{justify-content:center;padding:12px}
 }
 @media(max-width:700px){.app-shell.sidebar-collapsed .brand{padding:8px 11px 17px}.app-shell.sidebar-collapsed .brand-name{font-size:23px;letter-spacing:-.045em}}
+
+/* Keep horizontal clipping without creating an intermediate scroll container.
+   The landing's sticky header and product journey then use the viewport. */
+html:has([data-public-landing]),
+body:has([data-public-landing]),
+#root:has([data-public-landing]) {
+  overflow-x: clip;
+  overflow-y: visible;
+}

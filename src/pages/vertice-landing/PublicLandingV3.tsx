@@ -97,7 +97,12 @@ export default function PublicLandingV3({onLogin}:{onLogin:()=>void}){
     const steps=[...root.querySelectorAll<HTMLElement>('.journey-step')],scenes=[...root.querySelectorAll<HTMLElement>('[data-scene-view]')],indicators=[...root.querySelectorAll('.scene-progress i')],stage=root.querySelector<HTMLElement>('.journey-stage')!;
     let active=-1,journeyFrame=0;
     function updateJourney(){
-      journeyFrame=0;const line=media('(max-width:800px)').matches?Math.min(window.innerHeight-60,stage.getBoundingClientRect().bottom+85):window.innerHeight*.43;
+      journeyFrame=0;
+      const rect=stage.getBoundingClientRect();
+      const isMobile=media('(max-width:800px)').matches;
+      // Match the active chapter to the pinned preview rather than to an
+      // arbitrary fixed fraction of the page, including when it releases.
+      const line=Math.max(0,Math.min(window.innerHeight-45,isMobile?rect.bottom+50:rect.top+rect.height*.45));
       let best=0,dist=Infinity;steps.forEach((step,i)=>{const r=step.getBoundingClientRect(),d=r.top<=line&&r.bottom>=line?0:Math.min(Math.abs(r.top-line),Math.abs(r.bottom-line));if(d<dist){dist=d;best=i}});
       if(best===active)return;active=best;steps.forEach((node,i)=>node.classList.toggle('active',i===best));scenes.forEach((node,i)=>{node.classList.toggle('is-active',i===best);node.setAttribute('aria-hidden',String(i!==best))});indicators.forEach((node,i)=>node.classList.toggle('active',i===best));setText(root,'.scene-counter',String(best+1).padStart(2,'0')+' / '+String(steps.length).padStart(2,'0'));
     }

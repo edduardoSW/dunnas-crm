@@ -108,3 +108,23 @@ dialog{border-radius:25px}
 .highlighted .member-price{background:#ffffff13;color:#cde3ed}
 .highlighted .member-price strong{color:#f6ce94}
 .member-price:not([hidden])+.seats{margin-top:8px;font-size:12px}
+
+/* Scroll-led journey: the preview stays inside its own section, not the whole
+   page. The last step gets breathing room before the preview releases. */
+.journey-layout{align-items:start;overflow:visible}
+.journey-stage{align-self:start;position:sticky;top:92px;z-index:2}
+@media(min-width:801px){
+  .journey-step{min-height:clamp(240px,34vh,330px);display:flex;flex-direction:column;justify-content:center}
+  .journey-steps{padding-bottom:clamp(50px,10vh,110px)}
+  .journey-step[id]{scroll-margin-top:115px}
+}
+@media(max-width:800px){
+  .journey-layout{align-items:stretch}
+  .journey-stage{align-self:stretch;top:80px}
+  .journey-steps{padding-bottom:50px}
+  .journey-step[id]{scroll-margin-top:450px}
+}
+@media(max-width:540px){
+  .journey-stage{top:73px}
+  .journey-step[id]{scroll-margin-top:390px}
+}
